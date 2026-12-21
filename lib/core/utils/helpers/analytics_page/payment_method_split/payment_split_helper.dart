@@ -11,65 +11,35 @@ class PaymentTotalData {
 }
 
 class PaymentSplitHelper {
-  static List<
-    PaymentTotalData
-  >
-  generatePaymentTotals(
-    List<
-      Expense
-    >
-    expenses,
+  static List<PaymentTotalData> generatePaymentTotals(
+    List<Expense> transactions,
   ) {
-    final Map<
-      String,
-      double
-    >
-    paymentTotals = {
-      'UPI': 0,
-      'Credit Card': 0,
-      'Cash': 0,
-    };
+    final Map<String, int> paymentTotalsPaise = {};
 
-    for (final expense in expenses) {
-      paymentTotals[expense.paymentMethod] =
-          (paymentTotals[expense.paymentMethod] ??
-              0) +
-          expense.amount;
+    for (final tx in transactions) {
+      final method = tx.paymentMethod.trim();
+      if (method.isEmpty) continue;
+      paymentTotalsPaise[method] =
+          (paymentTotalsPaise[method] ?? 0) + tx.amountPaise;
     }
 
-    return paymentTotals.entries
+    return paymentTotalsPaise.entries
         .map(
-          (
-            entry,
-          ) => PaymentTotalData(
+          (entry) => PaymentTotalData(
             method: entry.key,
-            amount: entry.value,
+            amount: entry.value / 100.0,
           ),
         )
-        .where(
-          (
-            data,
-          ) =>
-              data.amount >
-              0,
-        )
-        .toList();
+        .where((data) => data.amount > 0)
+        .toList()
+      ..sort((a, b) => b.amount.compareTo(a.amount));
   }
 
-  static double calculateTotalAmount(
-    List<
-      Expense
-    >
-    expenses,
-  ) {
-    return expenses.fold(
+  static double calculateTotalAmount(List<Expense> transactions) {
+    final totalPaise = transactions.fold<int>(
       0,
-      (
-        sum,
-        expense,
-      ) =>
-          sum +
-          expense.amount,
+      (sum, tx) => sum + tx.amountPaise,
     );
+    return totalPaise / 100.0;
   }
 }

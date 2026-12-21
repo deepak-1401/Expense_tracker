@@ -1,8 +1,10 @@
+import 'package:budget_manager/blocs/currency_bloc/currency_bloc.dart';
 import 'package:budget_manager/core/utils/helpers/analytics_page/spending_trend/spending_trend_helper.dart';
 import 'package:budget_manager/core/utils/helpers/shared/currency_formatter.dart';
 import 'package:budget_manager/theme/app_extra_colors.dart';
 import 'package:budget_manager/screens/stats/stats.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:syncfusion_flutter_charts/charts.dart';
 import 'package:expense_repository/expense_repository.dart';
 
@@ -32,6 +34,7 @@ class MySpendingChart
             .extension<
               AppExtraColors
             >()!;
+    final currencyState = context.watch<CurrencyBloc>().state;
 
     final chartData = SpendingTrendHelper.generateChartData(
       expenses,
@@ -106,9 +109,9 @@ class MySpendingChart
                                 10,
                               ),
                               child: Text(
-                                '${SpendingTrendHelper.getTooltipLabel(chartData.xValue, selectedPeriod)} : ${CurrencyFormatter.format(amount: chartData.amount, symbol: "₹")}',
-                                style: TextStyle(
-                                  color: extraColors.textPrimary,
+                                '${SpendingTrendHelper.getTooltipLabel(chartData.xValue, selectedPeriod)} : ${CurrencyFormatter.format(amount: chartData.amount, symbol: currencyState.symbol, decimalDigits: 2)}',
+                                style: const TextStyle(
+                                  color: Colors.white,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),

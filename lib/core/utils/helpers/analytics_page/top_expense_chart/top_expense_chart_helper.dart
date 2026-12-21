@@ -13,62 +13,38 @@ class TopExpenseChartData {
 }
 
 class TopExpenseChartHelper {
-  static List<
-    TopExpenseChartData
-  >
-  getTopFiveExpenses(
-    List<
-      Expense
-    >
-    expenses,
+  static List<TopExpenseChartData> getCategoryBreakdown(
+    List<Expense> transactions,
   ) {
-    final Map<
-      String,
-      Map<
-        String,
-        dynamic
-      >
-    >
-    totals = {};
+    final Map<String, ({int amountPaise, String color})> totals = {};
 
-    for (final expense in expenses) {
-      final name = expense.category.name;
-      final color = expense.category.color;
-
-      totals[name] = {
-        'amount':
-            (totals[name]?['amount'] ??
-                0) +
-            expense.amount,
-        'color': color,
-      };
+    for (final tx in transactions) {
+      final name = tx.category.name;
+      final color = tx.category.color;
+      final prev = totals[name];
+      totals[name] = (
+        amountPaise: (prev?.amountPaise ?? 0) + tx.amountPaise,
+        color: color,
+      );
     }
 
-    final sortedCategories = totals.entries.toList()
-      ..sort(
-        (
-          a,
-          b,
-        ) => b.value['amount'].compareTo(
-          a.value['amount'],
-        ),
-      );
+    final sorted = totals.entries.toList()
+      ..sort((a, b) => b.value.amountPaise.compareTo(a.value.amountPaise));
 
-    return sortedCategories
-        .take(
-          5,
-        )
+    return sorted
         .map(
-          (
-            entry,
-          ) {
-            return TopExpenseChartData(
-              category: entry.key,
-              amount: entry.value['amount'],
-              color: entry.value['color'],
-            );
-          },
+          (entry) => TopExpenseChartData(
+            category: entry.key,
+            amount: entry.value.amountPaise / 100.0,
+            color: entry.value.color,
+          ),
         )
         .toList();
+  }
+
+  static List<TopExpenseChartData> getTopFiveExpenses(
+    List<Expense> transactions,
+  ) {
+    return getCategoryBreakdown(transactions).take(5).toList();
   }
 }

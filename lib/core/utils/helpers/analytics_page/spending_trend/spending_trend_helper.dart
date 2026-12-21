@@ -12,72 +12,43 @@ class SpendingTrendData {
 }
 
 class SpendingTrendHelper {
-  static int getXAxisValue(
-    DateTime date,
-    AnalyticsPeriod period,
-  ) {
+  static int getXAxisValue(DateTime date, AnalyticsPeriod period) {
     switch (period) {
       case AnalyticsPeriod.today:
         return date.hour;
       case AnalyticsPeriod.week:
         return date.weekday;
       case AnalyticsPeriod.month:
+      case AnalyticsPeriod.custom:
         return date.day;
       case AnalyticsPeriod.year:
         return date.month;
     }
   }
 
-  static List<
-    SpendingTrendData
-  >
-  generateChartData(
-    List<
-      Expense
-    >
-    expenses,
+  static List<SpendingTrendData> generateChartData(
+    List<Expense> transactions,
     AnalyticsPeriod period,
   ) {
-    final Map<
-      int,
-      double
-    >
-    totals = {};
+    final Map<int, int> totalsPaise = {};
 
-    for (final expense in expenses) {
-      final xValue = getXAxisValue(
-        expense.date,
-        period,
-      );
-
-      totals[xValue] =
-          (totals[xValue] ??
-              0) +
-          expense.amount;
+    for (final tx in transactions) {
+      final xValue = getXAxisValue(tx.date, period);
+      totalsPaise[xValue] = (totalsPaise[xValue] ?? 0) + tx.amountPaise;
     }
 
-    return totals.entries.map(
-      (
-        entry,
-      ) {
-        return SpendingTrendData(
-          xValue: entry.key,
-          amount: entry.value,
-        );
-      },
-    ).toList()..sort(
-      (
-        a,
-        b,
-      ) => a.xValue.compareTo(
-        b.xValue,
-      ),
-    );
+    return totalsPaise.entries
+        .map(
+          (entry) => SpendingTrendData(
+            xValue: entry.key,
+            amount: entry.value / 100.0,
+          ),
+        )
+        .toList()
+      ..sort((a, b) => a.xValue.compareTo(b.xValue));
   }
 
-  static double getXAxisMaximum(
-    AnalyticsPeriod period,
-  ) {
+  static double getXAxisMaximum(AnalyticsPeriod period) {
     final now = DateTime.now();
 
     switch (period) {
@@ -86,52 +57,37 @@ class SpendingTrendHelper {
       case AnalyticsPeriod.week:
         return 7;
       case AnalyticsPeriod.month:
-        return DateTime(
-          now.year,
-          now.month +
-              1,
-          0,
-        ).day.toDouble();
+        return DateTime(now.year, now.month + 1, 0).day.toDouble();
+      case AnalyticsPeriod.custom:
+        return 31;
       case AnalyticsPeriod.year:
         return 12;
     }
   }
 
-  static double getXAxisInterval(
-    AnalyticsPeriod period,
-  ) {
+  static double getXAxisInterval(AnalyticsPeriod period) {
     switch (period) {
       case AnalyticsPeriod.today:
         return 4;
       case AnalyticsPeriod.week:
         return 1;
       case AnalyticsPeriod.month:
+      case AnalyticsPeriod.custom:
         return 5;
       case AnalyticsPeriod.year:
         return 1;
     }
   }
 
-  static String getTooltipLabel(
-    int value,
-    AnalyticsPeriod period,
-  ) {
-    if (period ==
-        AnalyticsPeriod.today) {
-      if (value ==
-          0)
-        return '12AM';
-      if (value <
-          12)
-        return '${value}AM';
-      if (value ==
-          12)
-        return '12PM';
-      return '${value - 12}AM';
+  static String getTooltipLabel(int value, AnalyticsPeriod period) {
+    if (period == AnalyticsPeriod.today) {
+      if (value == 0 || value == 24) return '12AM';
+      if (value < 12) return '${value}AM';
+      if (value == 12) return '12PM';
+      return '${value - 12}PM';
     }
 
-    if (period ==
-        AnalyticsPeriod.week) {
+    if (period == AnalyticsPeriod.week) {
       const days = [
         '',
         'Monday',
@@ -142,11 +98,10 @@ class SpendingTrendHelper {
         'Saturday',
         'Sunday',
       ];
-      return days[value];
+      return (value >= 1 && value <= 7) ? days[value] : '';
     }
 
-    if (period ==
-        AnalyticsPeriod.year) {
+    if (period == AnalyticsPeriod.year) {
       const months = [
         '',
         'January',
@@ -162,33 +117,19 @@ class SpendingTrendHelper {
         'November',
         'December',
       ];
-      return months[value];
+      return (value >= 1 && value <= 12) ? months[value] : '';
     }
 
     return 'Day $value';
   }
 
-  static String getAxisLabel(
-    int value,
-    AnalyticsPeriod period,
-  ) {
-    if (period ==
-        AnalyticsPeriod.week) {
-      const days = [
-        '',
-        'Mon',
-        'Tue',
-        'Wed',
-        'Thu',
-        'Fri',
-        'Sat',
-        'Sun',
-      ];
-      return days[value];
+  static String getAxisLabel(int value, AnalyticsPeriod period) {
+    if (period == AnalyticsPeriod.week) {
+      const days = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      return (value >= 1 && value <= 7) ? days[value] : '';
     }
 
-    if (period ==
-        AnalyticsPeriod.year) {
+    if (period == AnalyticsPeriod.year) {
       const months = [
         '',
         'Jan',
@@ -204,20 +145,13 @@ class SpendingTrendHelper {
         'Nov',
         'Dec',
       ];
-      return months[value];
+      return (value >= 1 && value <= 12) ? months[value] : '';
     }
 
-    if (period ==
-        AnalyticsPeriod.today) {
-      if (value ==
-          0)
-        return '12AM';
-      if (value <
-          12)
-        return '${value}AM';
-      if (value ==
-          12)
-        return '12PM';
+    if (period == AnalyticsPeriod.today) {
+      if (value == 0 || value == 24) return '12AM';
+      if (value < 12) return '${value}AM';
+      if (value == 12) return '12PM';
       return '${value - 12}PM';
     }
 

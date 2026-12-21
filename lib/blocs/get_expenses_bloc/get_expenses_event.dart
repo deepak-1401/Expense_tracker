@@ -1,42 +1,32 @@
 part of 'get_expenses_bloc.dart';
 
-sealed class GetExpensesEvent
-    extends
-        Equatable {
+sealed class GetExpensesEvent extends Equatable {
   const GetExpensesEvent();
 
   @override
-  List<
-    Object
-  >
-  get props => [];
+  List<Object> get props => [];
 }
 
-class GetExpenses
-    extends
-        GetExpensesEvent {}
+class GetExpenses extends GetExpensesEvent {}
 
-class GetExpensesUpdated
-    extends
-        GetExpensesEvent {
-  final List<
-    Expense
-  >
-  expenses;
+class ResetExpenses extends GetExpensesEvent {}
 
-  const GetExpensesUpdated(
-    this.expenses,
-  );
+class GetExpensesUpdated extends GetExpensesEvent {
+  final List<Expense> expenses;
+
+  const GetExpensesUpdated(this.expenses);
 
   @override
-  List<
-    Object
-  >
-  get props => [
-    expenses,
-  ];
+  List<Object> get props => [expenses];
 }
 
-class GetExpensesFailed
-    extends
-        GetExpensesEvent {}
+class GetExpensesFailed extends GetExpensesEvent {
+  final String message;
+
+  const GetExpensesFailed({
+    this.message = 'Failed to load transactions. Please try again.',
+  });
+
+  @override
+  List<Object> get props => [message];
+}

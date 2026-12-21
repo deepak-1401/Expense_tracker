@@ -1,30 +1,26 @@
 part of 'create_expense_bloc.dart';
 
-sealed class CreateExpenseEvent
-    extends
-        Equatable {
+sealed class CreateExpenseEvent extends Equatable {
   const CreateExpenseEvent();
 
   @override
-  List<
-    Object
-  >
-  get props => [];
+  List<Object> get props => [];
 }
 
-class CreateExpense
-    extends
-        CreateExpenseEvent {
+class CreateExpense extends CreateExpenseEvent {
   final Expense expense;
-  const CreateExpense(
-    this.expense,
-  );
+
+  const CreateExpense(this.expense);
 
   @override
-  List<
-    Object
-  >
-  get props => [
-    expense,
-  ];
+  List<Object> get props => [expense];
+}
+
+class UpdateExpense extends CreateExpenseEvent {
+  final Expense expense;
+
+  const UpdateExpense(this.expense);
+
+  @override
+  List<Object> get props => [expense];
 }

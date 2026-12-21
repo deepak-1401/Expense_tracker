@@ -1,354 +1,194 @@
+import 'package:budget_manager/blocs/create_expense_bloc/create_expense_bloc.dart';
 import 'package:budget_manager/blocs/currency_bloc/currency_bloc.dart';
+import 'package:budget_manager/blocs/get_expenses_bloc/get_expenses_bloc.dart';
+import 'package:budget_manager/core/utils/helpers/Home_page/expense_calculation_helper.dart';
 import 'package:budget_manager/core/utils/helpers/Home_page/expense_filter_helper.dart';
+import 'package:budget_manager/core/utils/helpers/Home_page/expense_group_helper.dart';
 import 'package:budget_manager/core/utils/helpers/Home_page/greeting_helper.dart';
-import 'package:budget_manager/theme/app_extra_colors.dart';
+import 'package:budget_manager/core/utils/helpers/Home_page/home_date_helper.dart';
+import 'package:budget_manager/core/utils/helpers/add_expense_page/category_icon_helper.dart';
+import 'package:budget_manager/core/utils/helpers/add_expense_page/color_parser_helper.dart';
+import 'package:budget_manager/core/utils/helpers/shared/currency_formatter.dart';
+import 'package:budget_manager/core/widget/user_avatar.dart';
 import 'package:budget_manager/core/widget/user_name_text.dart';
 import 'package:budget_manager/models/expense_filter_model.dart';
+import 'package:budget_manager/screens/add_expense/blocs/create_categoryblocs/create_category_bloc.dart';
+import 'package:budget_manager/screens/add_expense/views/add_expense.dart';
 import 'package:budget_manager/screens/home/views/expense_filters.dart';
-import 'package:budget_manager/core/widget/user_avatar.dart';
+import 'package:budget_manager/theme/app_extra_colors.dart';
+import 'package:budget_manager/theme/app_theme.dart';
 import 'package:expense_repository/expense_repository.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:budget_manager/screens/add_expense/views/icon.dart';
-import 'package:budget_manager/core/utils/helpers/Home_page/home_date_helper.dart';
-import 'package:budget_manager/core/utils/helpers/Home_page/expense_calculation_helper.dart';
-import 'package:budget_manager/core/utils/helpers/Home_page/expense_group_helper.dart';
-import 'package:budget_manager/core/utils/helpers/shared/currency_formatter.dart';
 
-class MainScreen
-    extends
-        StatefulWidget {
-  final List<
-    Expense
-  >
-  expenses;
-  const MainScreen(
-    this.expenses, {
-    super.key,
-  });
+class MainScreen extends StatefulWidget {
+  final List<Expense> expenses;
+  final VoidCallback? onQuickAdd;
+
+  const MainScreen(this.expenses, {super.key, this.onQuickAdd});
 
   @override
-  State<
-    MainScreen
-  >
-  createState() => _MainScreenState();
+  State<MainScreen> createState() => _MainScreenState();
 }
 
-class _MainScreenState
-    extends
-        State<
-          MainScreen
-        > {
-  ExpenseFilter? activeFilter;
+class _MainScreenState extends State<MainScreen> {
+  ExpenseFilter? _activeFilter;
+  bool _hideAmount = false;
 
-  bool hideAmount = false;
+  Future<void> _openEditTransaction(Expense transaction) async {
+    final expenseRepo = context.read<ExpenseRepository>();
+    final categoryBloc = context.read<CreateCategoryBloc>();
+
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => MultiBlocProvider(
+          providers: [
+            BlocProvider(
+              create: (_) => CreateExpenseBloc(expenseRepo),
+            ),
+            BlocProvider.value(value: categoryBloc),
+          ],
+          child: AddExpense(
+            existingTransaction: transaction,
+            onExpenseSaved: () => Navigator.of(context).pop(),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<bool> _confirmAndDelete(Expense transaction) async {
+    final extraColors = Theme.of(context).extension<AppExtraColors>()!;
+    final shouldDelete = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          backgroundColor: extraColors.alertDialogBG,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: Text(
+            'Delete ${transaction.type}?',
+            style: TextStyle(color: extraColors.textPrimary),
+          ),
+          content: Text(
+            'Are you sure you want to delete "${transaction.category.name}"? This action cannot be undone.',
+            style: TextStyle(color: extraColors.fadeText),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(
+                'Delete',
+                style: TextStyle(
+                  color: extraColors.error,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (shouldDelete != true || !mounted) return false;
+
+    try {
+      await context.read<ExpenseRepository>().deleteExpense(
+            transaction.expenseId,
+          );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('${transaction.type} deleted'),
+            backgroundColor: extraColors.success,
+          ),
+        );
+      }
+      return true;
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('Failed to delete transaction. Please try again.'),
+            backgroundColor: extraColors.error,
+          ),
+        );
+      }
+      return false;
+    }
+  }
+
+  bool get _hasActiveFilter {
+    final f = _activeFilter;
+    if (f == null) return false;
+    return (f.period != null && f.period!.isNotEmpty) ||
+        f.paymentMethods.isNotEmpty;
+  }
 
   @override
-  Widget build(
-    BuildContext context,
-  ) {
-    final extraColors =
-        Theme.of(
-              context,
-            )
-            .extension<
-              AppExtraColors
-            >()!;
-    final currencyState = context
-        .watch<
-          CurrencyBloc
-        >()
-        .state;
+  Widget build(BuildContext context) {
+    final extraColors = Theme.of(context).extension<AppExtraColors>()!;
+    final colorScheme = Theme.of(context).colorScheme;
+    final currencyState = context.watch<CurrencyBloc>().state;
 
-    // Filter AND Sorting function
-    final filteredExpenses = filterAndSortExpenses(
+    final filteredTransactions = filterAndSortExpenses(
       widget.expenses,
-      activeFilter,
+      _activeFilter,
     );
 
-    // Total expense function
-    final totalExpense = calculateTotalExpense(
-      filteredExpenses,
-    );
-
-    // Grouping function
-    final groupedExpenses = groupExpensesByDate(
-      filteredExpenses,
-    );
+    // Centralized financial calculation: Balance = Income - Expenses
+    final summary = calculateFinancialSummary(filteredTransactions);
+    final groupedTransactions = groupExpensesByDate(filteredTransactions);
 
     return RefreshIndicator(
       onRefresh: () async {
-        await Future.delayed(
-          const Duration(
-            milliseconds: 500,
-          ),
-        );
+        context.read<GetExpensesBloc>().add(GetExpenses());
+        await Future.delayed(const Duration(milliseconds: 300));
       },
-      displacement: 100,
       child: SafeArea(
-        //for the upper top left area
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 20.0,
-            vertical: 20.0,
-          ),
-          child: Column(
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 960),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 20,
+                vertical: 16,
+              ),
+              child: Column(
                 children: [
+                  // Header
                   Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          Container(
-                            width: 50,
-                            height: 50,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          UserAvatar(
-                            radius: 30,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(
-                        width: 8,
-                      ),
-
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            "Welcome",
-                            style: TextStyle(
-                              color: extraColors.textPrimary,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          UserNameText(
-                            style: TextStyle(
-                              color: extraColors.textPrimary,
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              // balance card
-              SizedBox(
-                height: 20,
-              ),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(
-                  24.0,
-                ),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-
-                    colors: [
-                      Theme.of(
-                        context,
-                      ).colorScheme.tertiary,
-                      Theme.of(
-                        context,
-                      ).colorScheme.secondary,
-                      Theme.of(
-                        context,
-                      ).colorScheme.primary,
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(
-                    25,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color:
-                          Theme.of(
-                            context,
-                          ).colorScheme.primary.withValues(
-                            alpha: 0.35,
-                          ),
-                      blurRadius: 24,
-                      offset: const Offset(
-                        0,
-                        12,
-                      ),
-                    ),
-                  ],
-                ),
-                child: Stack(
-                  children: [
-                    Positioned(
-                      right: -50,
-                      bottom: -60,
-                      child: Container(
-                        width: 170,
-                        height: 170,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: Colors.white.withValues(
-                            alpha: 0.07,
-                          ),
-                        ),
-                      ),
-                    ),
-
-                    Positioned(
-                      right: 50,
-                      bottom: -80,
-                      child: Container(
-                        width: 145,
-                        height: 145,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: Colors.white.withValues(
-                            alpha: 0.045,
-                          ),
-                        ),
-                      ),
-                    ),
-
-                    Positioned(
-                      right: -10,
-                      bottom: 35,
-                      child: Container(
-                        width: 95,
-                        height: 95,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: Colors.white.withValues(
-                            alpha: 0.035,
-                          ),
-                        ),
-                      ),
-                    ),
-
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-
-                      children: [
-                        Column(
-                          //mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                      Expanded(
+                        child: Row(
                           children: [
-                            Text(
-                              getGreeting(),
-                              style: TextStyle(
-                                fontSize: 18,
-                                color: extraColors.textPrimary,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            const SizedBox(
-                              height: 4,
-                            ),
-                            Text(
-                              getCurrentDate(),
-                              style: TextStyle(
-                                fontSize: 14,
-                                color: extraColors.fadeText,
-                                letterSpacing: 1.2,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            const SizedBox(
-                              height: 30,
-                            ),
-
-                            Text(
-                              "TOTAL EXPENSES",
-                              style: TextStyle(
-                                fontSize: 13,
-                                letterSpacing: 1.5,
-                                fontWeight: FontWeight.w600,
-                                color: extraColors.fadeText,
-                              ),
-                            ),
-                            const SizedBox(
-                              height: 8,
-                            ),
-                            AnimatedSwitcher(
-                              duration: const Duration(
-                                milliseconds: 250,
-                              ),
-                              transitionBuilder:
-                                  (
-                                    child,
-                                    animation,
-                                  ) {
-                                    return FadeTransition(
-                                      opacity: animation,
-                                      child: child,
-                                    );
-                                  },
-
-                              child: Text(
-                                hideAmount
-                                    ? CurrencyFormatter.hiddenAmount(
-                                        currencyState.symbol,
-                                      )
-                                    : CurrencyFormatter.format(
-                                        amount: totalExpense,
-                                        symbol: currencyState.symbol,
-                                      ),
-
-                                style: TextStyle(
-                                  fontSize: 44,
-                                  color: extraColors.textPrimary,
-                                  //fontWeight: FontWeight.bold,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: -1,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(
-                              height: 16,
-                            ),
-
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 8,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(
-                                  alpha: 0.12,
-                                ),
-                                borderRadius: BorderRadius.circular(
-                                  30,
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
+                            const UserAvatar(radius: 26),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Icon(
-                                    CupertinoIcons.calendar,
-                                    color: extraColors.iconColor,
-                                    size: 16,
-                                  ),
-                                  const SizedBox(
-                                    width: 6,
-                                  ),
                                   Text(
-                                    activeFilter?.period ??
-                                        "This Month",
+                                    'Welcome back',
+                                    style: TextStyle(
+                                      color: extraColors.fadeText,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  UserNameText(
                                     style: TextStyle(
                                       color: extraColors.textPrimary,
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.bold,
                                     ),
                                   ),
                                 ],
@@ -356,405 +196,505 @@ class _MainScreenState
                             ),
                           ],
                         ),
-                        GestureDetector(
-                          onTap: () {
-                            setState(
-                              () {
-                                hideAmount = !hideAmount;
-                              },
-                            );
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.all(
-                              10,
-                            ),
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: Colors.white.withValues(
-                                alpha: 0.12,
-                              ),
-                            ),
-                            child: Icon(
-                              hideAmount
-                                  ? CupertinoIcons.eye_slash_fill
-                                  : CupertinoIcons.eye_fill,
-                              color: extraColors.iconColor,
-                              size: 24,
-                            ),
+                      ),
+                      if (widget.onQuickAdd != null &&
+                          MediaQuery.of(context).size.width >= 760)
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: AppTheme.brandGradient(context),
+                            borderRadius: BorderRadius.circular(24),
                           ),
+                          child: ElevatedButton.icon(
+                            onPressed: widget.onQuickAdd,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.transparent,
+                              shadowColor: Colors.transparent,
+                              foregroundColor: Colors.white,
+                            ),
+                            icon: const Icon(Icons.add),
+                            label: const Text('Add Transaction'),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+
+                  // Balance Summary Card (Income, Expenses, Total Balance)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(22),
+                    decoration: BoxDecoration(
+                      gradient: AppTheme.brandGradient(context),
+                      borderRadius: BorderRadius.circular(24),
+                      boxShadow: [
+                        BoxShadow(
+                          color: colorScheme.primary.withValues(alpha: 0.3),
+                          blurRadius: 22,
+                          offset: const Offset(0, 10),
                         ),
                       ],
                     ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(
-                height: 20,
-              ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    "Transactions",
-                    style: TextStyle(
-                      fontSize: 18,
-                      color: extraColors.textPrimary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  GestureDetector(
-                    onTap: () async {
-                      final result =
-                          await showModalBottomSheet<
-                            ExpenseFilter
-                          >(
-                            context: context,
-                            builder:
-                                (
-                                  context,
-                                ) => const Filters(),
-                          );
-                      if (result !=
-                          null) {
-                        setState(
-                          () {
-                            activeFilter = result;
-                            print(
-                              activeFilter?.sortBy,
-                            );
-                          },
-                        );
-
-                        print(
-                          activeFilter?.period,
-                        );
-                        print(
-                          activeFilter?.paymentMethods,
-                        );
-                        print(
-                          activeFilter?.sortBy,
-                        );
-                      }
-                    },
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(
-                          Icons.tune_rounded,
-                          size: 20,
-                          color: extraColors.textPrimary,
-                        ),
-
-                        Text(
-                          "Filter",
-                          style: TextStyle(
-                            fontSize: 18,
-                            color: extraColors.textPrimary,
-
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              // list if expenses
-              const SizedBox(
-                height: 20,
-              ),
-              Expanded(
-                child: filteredExpenses.isEmpty
-                    ? Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Icon(
-                              Icons.receipt_long_outlined,
-                              size: 70,
-                              color: extraColors.iconColor,
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  getGreeting(),
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  getCurrentDate(),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.white.withValues(alpha: 0.8),
+                                    letterSpacing: 0.8,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
                             ),
-                            const SizedBox(
-                              height: 16,
-                            ),
-                            Text(
-                              'No expenses yet!',
-                              style: TextStyle(
-                                fontSize: 22,
-                                fontWeight: FontWeight.bold,
-                                color: extraColors.fadeText,
+                            IconButton(
+                              onPressed: () {
+                                setState(() => _hideAmount = !_hideAmount);
+                              },
+                              style: IconButton.styleFrom(
+                                backgroundColor:
+                                    Colors.white.withValues(alpha: 0.16),
                               ),
-                            ),
-                            const SizedBox(
-                              height: 8,
-                            ),
-                            Text(
-                              'Tap the + button to create your first expense.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 15,
-                                color: extraColors.fadeText,
+                              icon: Icon(
+                                _hideAmount
+                                    ? CupertinoIcons.eye_slash_fill
+                                    : CupertinoIcons.eye_fill,
+                                color: Colors.white,
+                                size: 20,
                               ),
                             ),
                           ],
                         ),
-                      )
-                    : ListView.builder(
-                        itemCount: groupedExpenses.length,
+                        const SizedBox(height: 18),
+                        Text(
+                          'TOTAL BALANCE',
+                          style: TextStyle(
+                            fontSize: 12,
+                            letterSpacing: 1.4,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white.withValues(alpha: 0.82),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            _hideAmount
+                                ? CurrencyFormatter.hiddenAmount(
+                                    currencyState.symbol,
+                                  )
+                                : CurrencyFormatter.format(
+                                    amount: summary.totalBalance,
+                                    symbol: currencyState.symbol,
+                                    decimalDigits: 2,
+                                  ),
+                            style: const TextStyle(
+                              fontSize: 36,
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.8,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _BalanceMetricPill(
+                                icon: Icons.arrow_downward_rounded,
+                                iconColor: const Color(0xFF6EE7B7),
+                                label: 'Income',
+                                value: _hideAmount
+                                    ? CurrencyFormatter.hiddenAmount(
+                                        currencyState.symbol,
+                                      )
+                                    : CurrencyFormatter.format(
+                                        amount: summary.totalIncome,
+                                        symbol: currencyState.symbol,
+                                        decimalDigits: 2,
+                                      ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: _BalanceMetricPill(
+                                icon: Icons.arrow_upward_rounded,
+                                iconColor: const Color(0xFFFCA5A5),
+                                label: 'Expenses',
+                                value: _hideAmount
+                                    ? CurrencyFormatter.hiddenAmount(
+                                        currencyState.symbol,
+                                      )
+                                    : CurrencyFormatter.format(
+                                        amount: summary.totalExpense,
+                                        symbol: currencyState.symbol,
+                                        decimalDigits: 2,
+                                      ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 18),
 
-                        itemBuilder:
-                            (
-                              context,
-                              int i,
-                            ) {
-                              final dateTitle = groupedExpenses.keys.elementAt(
-                                i,
+                  // Transactions Header & Filter Button
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          Text(
+                            'Recent Transactions',
+                            style: TextStyle(
+                              fontSize: 18,
+                              color: extraColors.textPrimary,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: colorScheme.primary.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              '${filteredTransactions.length}',
+                              style: TextStyle(
+                                color: colorScheme.primary,
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      Row(
+                        children: [
+                          if (_hasActiveFilter)
+                            TextButton(
+                              onPressed: () {
+                                setState(() => _activeFilter = null);
+                              },
+                              child: Text(
+                                'Clear',
+                                style: TextStyle(color: extraColors.error),
+                              ),
+                            ),
+                          TextButton.icon(
+                            onPressed: () async {
+                              final result =
+                                  await showModalBottomSheet<ExpenseFilter>(
+                                context: context,
+                                isScrollControlled: true,
+                                backgroundColor: Colors.transparent,
+                                builder: (_) => Filters(
+                                  initialFilter: _activeFilter,
+                                ),
                               );
-                              final expensesInGroup = groupedExpenses[dateTitle]!;
+                              if (result != null && mounted) {
+                                setState(() => _activeFilter = result);
+                              }
+                            },
+                            icon: Icon(
+                              Icons.tune_rounded,
+                              size: 18,
+                              color: _hasActiveFilter
+                                  ? colorScheme.primary
+                                  : extraColors.textPrimary,
+                            ),
+                            label: Text(
+                              _hasActiveFilter &&
+                                      (_activeFilter?.period?.isNotEmpty ??
+                                          false)
+                                  ? _activeFilter!.period!
+                                  : 'Filter',
+                              style: TextStyle(
+                                color: _hasActiveFilter
+                                    ? colorScheme.primary
+                                    : extraColors.textPrimary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+
+                  // Transaction List / Empty State
+                  Expanded(
+                    child: filteredTransactions.isEmpty
+                        ? ListView(
+                            children: [
+                              const SizedBox(height: 48),
+                              Icon(
+                                Icons.receipt_long_outlined,
+                                size: 68,
+                                color: extraColors.fadeIconColor,
+                              ),
+                              const SizedBox(height: 16),
+                              Text(
+                                _hasActiveFilter
+                                    ? 'No matching transactions'
+                                    : 'No transactions yet!',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.bold,
+                                  color: extraColors.textPrimary,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                _hasActiveFilter
+                                    ? 'Try clearing or adjusting your filters.'
+                                    : 'Tap + to record your first income or expense.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: extraColors.fadeText,
+                                ),
+                              ),
+                            ],
+                          )
+                        : ListView.builder(
+                            itemCount: groupedTransactions.length,
+                            itemBuilder: (context, i) {
+                              final dateTitle =
+                                  groupedTransactions.keys.elementAt(i);
+                              final items = groupedTransactions[dateTitle]!;
 
                               return Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Row(
-                                    children: [
-                                      Padding(
-                                        padding: const EdgeInsets.only(
-                                          top: 10,
-                                          bottom: 10,
-                                          left: 4,
-                                        ),
-                                        child: Text(
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 10,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Text(
                                           dateTitle,
                                           style: TextStyle(
                                             fontSize: 12,
                                             fontWeight: FontWeight.w700,
-                                            letterSpacing: 1.2,
+                                            letterSpacing: 1.1,
                                             color: extraColors.fadeText,
                                           ),
                                         ),
-                                      ),
-                                      const SizedBox(
-                                        width: 10,
-                                      ),
-                                      Expanded(
-                                        child: Divider(
-                                          thickness: 1,
-                                          color: extraColors.fadeText.withValues(
-                                            alpha: 0.3,
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: Divider(
+                                            color: extraColors.border,
                                           ),
                                         ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
+                                  ...items.map((tx) {
+                                    final isIncome = tx.isIncome;
+                                    final amountColor = isIncome
+                                        ? extraColors.success
+                                        : extraColors.error;
+                                    final sign = isIncome ? '+' : '-';
 
-                                  ...expensesInGroup.map(
-                                    (
-                                      expense,
-                                    ) {
-                                      return Padding(
-                                        padding: const EdgeInsets.only(
-                                          bottom: 18.0,
+                                    return Padding(
+                                      padding: const EdgeInsets.only(bottom: 12),
+                                      child: Dismissible(
+                                        key: ValueKey(tx.expenseId),
+                                        direction: DismissDirection.endToStart,
+                                        confirmDismiss: (_) =>
+                                            _confirmAndDelete(tx),
+                                        background: Container(
+                                          alignment: Alignment.centerRight,
+                                          padding:
+                                              const EdgeInsets.only(right: 24),
+                                          decoration: BoxDecoration(
+                                            color: extraColors.error,
+                                            borderRadius:
+                                                BorderRadius.circular(18),
+                                          ),
+                                          child: const Icon(
+                                            Icons.delete_outline,
+                                            color: Colors.white,
+                                          ),
                                         ),
-                                        child: Dismissible(
-                                          key: ValueKey(
-                                            expense.expenseId,
-                                          ),
-                                          direction: DismissDirection.endToStart,
-
-                                          confirmDismiss:
-                                              (
-                                                _,
-                                              ) async {
-                                                final shouldDelete =
-                                                    await showDialog<
-                                                      bool
-                                                    >(
-                                                      context: context,
-                                                      builder:
-                                                          (
-                                                            context,
-                                                          ) {
-                                                            return AlertDialog(
-                                                              title: const Text(
-                                                                'Delete Expense?',
-                                                              ),
-                                                              content: const Text(
-                                                                'This action cannot be undone.',
-                                                              ),
-                                                              actions: [
-                                                                TextButton(
-                                                                  onPressed: () {
-                                                                    Navigator.pop(
-                                                                      context,
-                                                                      false,
-                                                                    );
-                                                                  },
-                                                                  child: const Text(
-                                                                    'Cancel',
-                                                                  ),
-                                                                ),
-                                                                TextButton(
-                                                                  onPressed: () {
-                                                                    Navigator.pop(
-                                                                      context,
-                                                                      true,
-                                                                    );
-                                                                  },
-                                                                  child: const Text(
-                                                                    'Delete',
-                                                                  ),
-                                                                ),
-                                                              ],
-                                                            );
-                                                          },
-                                                    );
-
-                                                if (shouldDelete !=
-                                                    true) {
-                                                  return false;
-                                                }
-
-                                                try {
-                                                  print(
-                                                    'Deleting expense id: ${expense.expenseId}',
-                                                  );
-                                                  await context
-                                                      .read<
-                                                        ExpenseRepository
-                                                      >()
-                                                      .deleteExpense(
-                                                        expense.expenseId,
-                                                      );
-
-                                                  if (context.mounted) {
-                                                    ScaffoldMessenger.of(
-                                                      context,
-                                                    ).showSnackBar(
-                                                      const SnackBar(
-                                                        content: Text(
-                                                          'Expense deleted',
-                                                        ),
-                                                      ),
-                                                    );
-                                                  }
-
-                                                  return true;
-                                                } catch (
-                                                  e
-                                                ) {
-                                                  if (context.mounted) {
-                                                    ScaffoldMessenger.of(
-                                                      context,
-                                                    ).showSnackBar(
-                                                      const SnackBar(
-                                                        content: Text(
-                                                          'Failed to delete expense',
-                                                        ),
-                                                      ),
-                                                    );
-                                                  }
-
-                                                  return false;
-                                                }
-                                              },
-
-                                          background: Container(
-                                            alignment: Alignment.centerRight,
-                                            padding: const EdgeInsets.only(
-                                              right: 24,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: Colors.red,
-                                              borderRadius: BorderRadius.circular(
-                                                20,
-                                              ),
-                                            ),
-                                            child: const Icon(
-                                              Icons.delete,
-                                              color: Colors.white,
-                                            ),
-                                          ),
-
-                                          child: Container(
-                                            decoration: BoxDecoration(
-                                              color: extraColors.container,
-                                              borderRadius: BorderRadius.circular(
-                                                20,
-                                              ),
-                                            ),
-                                            child: Padding(
-                                              padding: const EdgeInsets.all(
-                                                18.0,
+                                        child: Material(
+                                          color: extraColors.container,
+                                          borderRadius:
+                                              BorderRadius.circular(18),
+                                          child: InkWell(
+                                            borderRadius:
+                                                BorderRadius.circular(18),
+                                            onTap: () =>
+                                                _openEditTransaction(tx),
+                                            child: Container(
+                                              padding: const EdgeInsets.all(14),
+                                              decoration: BoxDecoration(
+                                                borderRadius:
+                                                    BorderRadius.circular(18),
+                                                border: Border.all(
+                                                  color: extraColors.border,
+                                                ),
                                               ),
                                               child: Row(
-                                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                                 children: [
-                                                  Row(
-                                                    children: [
-                                                      Stack(
-                                                        alignment: Alignment.center,
-                                                        children: [
-                                                          Container(
-                                                            width: 50,
-                                                            height: 50,
-                                                            decoration: BoxDecoration(
-                                                              color: Color(
-                                                                int.parse(
-                                                                  'FF${expense.category.color.replaceFirst('#', '')}',
-                                                                  radix: 16,
-                                                                ),
-                                                              ),
-                                                              shape: BoxShape.circle,
-                                                            ),
+                                                  CircleAvatar(
+                                                    radius: 24,
+                                                    backgroundColor:
+                                                        ColorParserHelper
+                                                            .colorFromString(
+                                                      tx.category.color,
+                                                    ),
+                                                    child: Icon(
+                                                      CategoryIconHelper
+                                                          .iconFromName(
+                                                        tx.category.icon,
+                                                      ),
+                                                      color: Colors.white,
+                                                      size: 20,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(width: 12),
+                                                  Expanded(
+                                                    child: Column(
+                                                      crossAxisAlignment:
+                                                          CrossAxisAlignment
+                                                              .start,
+                                                      children: [
+                                                        Text(
+                                                          tx.category.name,
+                                                          maxLines: 1,
+                                                          overflow: TextOverflow
+                                                              .ellipsis,
+                                                          style: TextStyle(
+                                                            fontSize: 16,
+                                                            color: extraColors
+                                                                .textPrimary,
+                                                            fontWeight:
+                                                                FontWeight.w700,
                                                           ),
-
-                                                          Icon(
-                                                            color: extraColors.iconColor,
-                                                            getIconByName(
-                                                              expense.category.icon,
+                                                        ),
+                                                        if (tx.description
+                                                            .trim()
+                                                            .isNotEmpty) ...[
+                                                          const SizedBox(
+                                                            height: 2,
+                                                          ),
+                                                          Text(
+                                                            tx.description,
+                                                            maxLines: 1,
+                                                            overflow:
+                                                                TextOverflow
+                                                                    .ellipsis,
+                                                            style: TextStyle(
+                                                              fontSize: 13,
+                                                              color: extraColors
+                                                                  .fadeText,
                                                             ),
                                                           ),
                                                         ],
-                                                      ),
-                                                      const SizedBox(
-                                                        width: 12,
-                                                      ),
-                                                      Text(
-                                                        expense.category.name,
-                                                        style: TextStyle(
-                                                          fontSize: 18,
-                                                          color: extraColors.textPrimary,
-
-                                                          fontWeight: FontWeight.w600,
+                                                        const SizedBox(
+                                                          height: 2,
                                                         ),
-                                                      ),
-                                                    ],
+                                                        Text(
+                                                          '${tx.type} • ${tx.paymentMethod}',
+                                                          style: TextStyle(
+                                                            fontSize: 12,
+                                                            color: extraColors
+                                                                .fadeText,
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
                                                   ),
+                                                  const SizedBox(width: 8),
                                                   Column(
-                                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment.end,
                                                     children: [
                                                       Text(
-                                                        CurrencyFormatter.format(
-                                                          amount: expense.amount,
-                                                          symbol: currencyState.symbol,
-                                                          decimalDigits: 2,
-                                                        ),
+                                                        _hideAmount
+                                                            ? CurrencyFormatter
+                                                                .hiddenAmount(
+                                                                currencyState
+                                                                    .symbol,
+                                                              )
+                                                            : '$sign${CurrencyFormatter.format(amount: tx.amount, symbol: currencyState.symbol, decimalDigits: 2)}',
                                                         style: TextStyle(
-                                                          fontSize: 18,
-                                                          color: extraColors.fadeText,
-
-                                                          fontWeight: FontWeight.w600,
+                                                          fontSize: 16,
+                                                          color: amountColor,
+                                                          fontWeight:
+                                                              FontWeight.bold,
                                                         ),
                                                       ),
-                                                      Text(
-                                                        expense.paymentMethod,
-                                                        style: TextStyle(
-                                                          fontSize: 18,
-                                                          color: extraColors.fadeText,
-
-                                                          fontWeight: FontWeight.w600,
-                                                        ),
+                                                      const SizedBox(height: 4),
+                                                      Row(
+                                                        mainAxisSize:
+                                                            MainAxisSize.min,
+                                                        children: [
+                                                          InkWell(
+                                                            onTap: () =>
+                                                                _openEditTransaction(
+                                                              tx,
+                                                            ),
+                                                            child: Padding(
+                                                              padding:
+                                                                  const EdgeInsets
+                                                                      .all(4),
+                                                              child: Icon(
+                                                                Icons
+                                                                    .edit_outlined,
+                                                                size: 16,
+                                                                color: extraColors
+                                                                    .fadeIconColor,
+                                                              ),
+                                                            ),
+                                                          ),
+                                                          InkWell(
+                                                            onTap: () =>
+                                                                _confirmAndDelete(
+                                                              tx,
+                                                            ),
+                                                            child: Padding(
+                                                              padding:
+                                                                  const EdgeInsets
+                                                                      .all(4),
+                                                              child: Icon(
+                                                                Icons
+                                                                    .delete_outline,
+                                                                size: 16,
+                                                                color: extraColors
+                                                                    .error,
+                                                              ),
+                                                            ),
+                                                          ),
+                                                        ],
                                                       ),
                                                     ],
                                                   ),
@@ -763,17 +703,82 @@ class _MainScreenState
                                             ),
                                           ),
                                         ),
-                                      );
-                                    },
-                                  ),
+                                      ),
+                                    );
+                                  }),
                                 ],
                               );
                             },
-                      ),
+                          ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _BalanceMetricPill extends StatelessWidget {
+  final IconData icon;
+  final Color iconColor;
+  final String label;
+  final String value;
+
+  const _BalanceMetricPill({
+    required this.icon,
+    required this.iconColor,
+    required this.label,
+    required this.value,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.18),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, color: iconColor, size: 16),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: Colors.white.withValues(alpha: 0.8),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

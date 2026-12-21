@@ -6,9 +6,7 @@ enum AuthenticationStatus {
   unknown,
 }
 
-class AuthenticationState
-    extends
-        Equatable {
+class AuthenticationState extends Equatable {
   final AuthenticationStatus status;
   final User? user;
 
@@ -19,24 +17,17 @@ class AuthenticationState
 
   const AuthenticationState.unknown() : this._();
 
-  const AuthenticationState.authenticated(
-    User user,
-  ) : this._(
-        status: AuthenticationStatus.authenticated,
-        user: user,
-      );
+  const AuthenticationState.authenticated(User user)
+      : this._(
+          status: AuthenticationStatus.authenticated,
+          user: user,
+        );
 
   const AuthenticationState.unauthenticated()
-    : this._(
-        status: AuthenticationStatus.unauthenticated,
-      );
+      : this._(
+          status: AuthenticationStatus.unauthenticated,
+        );
 
   @override
-  List<
-    Object?
-  >
-  get props => [
-    status,
-    user,
-  ];
+  List<Object?> get props => [status, user?.uid];
 }

@@ -1,0 +1,121 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidTransactionData(uid, transactionId) {
+      let data = request.resource.data;
+      return data.keys().hasAll([
+               'transactionId',
+               'userId',
+               'amount',
+               'type',
+               'category',
+               'description',
+               'date',
+               'dateKey',
+               'paymentMethod',
+               'createdAt',
+             ])
+             && data.transactionId == transactionId
+             && data.userId == uid
+             && data.userId == request.auth.uid
+             && data.amount is number
+             && data.amount > 0
+             && data.amount <= 100000000
+             && (data.type == 'Income' || data.type == 'Expense')
+             && data.category is map
+             && data.category.name is string
+             && data.category.name.size() > 0
+             && data.description is string
+             && data.description.size() <= 500
+             && data.date is timestamp
+             && data.dateKey is string
+             && data.dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+             && data.paymentMethod is string
+             && data.paymentMethod.size() > 0;
+    }
+
+    function isValidCategoryData(uid, categoryId) {
+      let data = request.resource.data;
+      return data.keys().hasAll([
+               'categoryId',
+               'userId',
+               'name',
+               'icon',
+               'color',
+             ])
+             && data.categoryId == categoryId
+             && data.userId == uid
+             && data.userId == request.auth.uid
+             && data.name is string
+             && data.name.size() > 0
+             && data.name.size() <= 50
+             && data.icon is string
+             && data.color is string;
+    }
+
+    // Strict per-user document and subcollection isolation
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid)
+                    && request.resource.data.userId == uid
+                    && request.resource.data.userId == request.auth.uid
+                    && request.resource.data.email is string;
+      allow update: if isOwner(uid)
+                    && (!('userId' in request.resource.data)
+                        || request.resource.data.userId == uid)
+                    && (!('userId' in resource.data)
+                        || request.resource.data.userId == resource.data.userId);
+      allow delete: if isOwner(uid);
+
+      match /transactions/{transactionId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid)
+                      && isValidTransactionData(uid, transactionId);
+        allow update: if isOwner(uid)
+                      && resource.data.userId == uid
+                      && request.resource.data.userId == resource.data.userId
+                      && request.resource.data.transactionId == resource.data.transactionId
+                      && request.resource.data.createdAt == resource.data.createdAt
+                      && isValidTransactionData(uid, transactionId);
+        allow delete: if isOwner(uid)
+                      && resource.data.userId == uid;
+      }
+
+      match /categories/{categoryId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid)
+                      && isValidCategoryData(uid, categoryId);
+        allow update: if isOwner(uid)
+                      && resource.data.userId == uid
+                      && request.resource.data.userId == resource.data.userId
+                      && isValidCategoryData(uid, categoryId);
+        allow delete: if isOwner(uid)
+                      && resource.data.userId == uid;
+      }
+    }
+
+    // Explicitly deny legacy shared top-level collections to eliminate cross-account leaks
+    match /expenses/{document=**} {
+      allow read, write: if false;
+    }
+
+    match /categories/{document=**} {
+      allow read, write: if false;
+    }
+
+    // Default deny everything else
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

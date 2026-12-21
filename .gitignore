@@ -1,9 +1,63 @@
-# Miscellaneous
+# ==============================================================================
+# Secrets, Credentials & Privacy
+# ==============================================================================
+.env
+.env.*
+!.env.example
+*.env
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+*.mobileprovision
+*.jks
+*.keystore
+key.properties
+**/android/key.properties
+**/android/local.properties
+secrets.json
+secrets.yaml
+secrets.yml
+credentials.json
+*.secret
+*serviceAccount*.json
+*service-account*.json
+*firebase-adminsdk*.json
+
+# ==============================================================================
+# Firebase Configuration & Local Emulator / Debug Artifacts
+# ==============================================================================
+android/app/google-services.json
+**/android/app/google-services.json
+ios/Runner/GoogleService-Info.plist
+**/ios/Runner/GoogleService-Info.plist
+macos/Runner/GoogleService-Info.plist
+**/macos/Runner/GoogleService-Info.plist
+lib/firebase_options.dart
+**/lib/firebase_options.dart
+.firebase/
+.firebaserc
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
+emulator-data/
+
+# ==============================================================================
+# Miscellaneous & Logs
+# ==============================================================================
 *.class
 *.log
+hs_err_pid*.log
+replay_pid*.log
 *.pyc
 *.swp
+*.swo
+*~
 .DS_Store
+Thumbs.db
+desktop.ini
 .atom/
 .build/
 .buildlog/
@@ -11,35 +65,56 @@
 .svn/
 .swiftpm/
 migrate_working_dir/
+pub_outdated.json
+pub_outdated.txt
 
-# IntelliJ related
+# ==============================================================================
+# IDEs & Editors
+# ==============================================================================
 *.iml
 *.ipr
 *.iws
 .idea/
+.vscode/
+!.vscode/extensions.json
 
-# The .vscode folder contains launch configuration and tasks you configure in
-# VS Code which you may wish to be included in version control, so this line
-# is commented out by default.
-#.vscode/
-
-# Flutter/Dart/Pub related
+# ==============================================================================
+# Flutter / Dart / Pub Related
+# ==============================================================================
 **/doc/api/
 **/ios/Flutter/.last_build_id
 .dart_tool/
+**/.dart_tool/
+.flutter-plugins
 .flutter-plugins-dependencies
+**/.flutter-plugins-dependencies
 .pub-cache/
 .pub/
 /build/
+**/build/
 /coverage/
 
-# Symbolication related
+# Symbolication & Obfuscation
 app.*.symbols
-
-# Obfuscation related
 app.*.map.json
 
-# Android Studio will place build artifacts here
+# ==============================================================================
+# Android / iOS / Desktop Build Artifacts & Generated Files
+# ==============================================================================
 /android/app/debug
 /android/app/profile
 /android/app/release
+/android/.gradle/
+/android/captures/
+/android/gradlew
+/android/gradlew.bat
+**/android/**/GeneratedPluginRegistrant.java
+**/ios/Pods/
+**/ios/.symlinks/
+**/ios/Flutter/Flutter.framework
+**/ios/Flutter/Flutter.podspec
+**/ios/Flutter/Generated.xcconfig
+**/macos/Pods/
+**/macos/Flutter/GeneratedPluginRegistrant.swift
+**/windows/flutter/ephemeral/
+**/linux/flutter/ephemeral/

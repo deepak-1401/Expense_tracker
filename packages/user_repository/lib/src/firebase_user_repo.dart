@@ -1,155 +1,119 @@
 import 'dart:developer';
 
-import 'package:user_repository/src/user_repo.dart';
-import 'package:user_repository/src/models/models.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:user_repository/src/models/models.dart';
+import 'package:user_repository/src/user_repo.dart';
 
-class FirebaseUserRepo
-    implements
-        UserRepository {
+class FirebaseUserRepo implements UserRepository {
   final FirebaseAuth _firebaseAuth;
+  final FirebaseFirestore _firestore;
 
-  final userCollection = FirebaseFirestore.instance.collection(
-    'users',
-  );
+  CollectionReference<Map<String, dynamic>> get userCollection =>
+      _firestore.collection('users');
 
   FirebaseUserRepo({
     FirebaseAuth? firebaseAuth,
-  }) : _firebaseAuth =
-           firebaseAuth ??
-           FirebaseAuth.instance;
+    FirebaseFirestore? firestore,
+  })  : _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance,
+        _firestore = firestore ?? FirebaseFirestore.instance;
 
   @override
-  Stream<
-    User?
-  >
-  get user {
-    return _firebaseAuth.authStateChanges().map(
-      (
-        firebaseUser,
-      ) {
-        print(
-          'firebaseUser = $firebaseUser',
-        );
-        return firebaseUser;
-      },
-    );
+  Stream<User?> get user {
+    return _firebaseAuth.authStateChanges();
   }
 
   @override
-  Future<
-    void
-  >
-  logIn(
-    String email,
-    String password,
-  ) async {
+  Future<void> logIn(String email, String password) async {
     try {
       await _firebaseAuth.signInWithEmailAndPassword(
-        email: email,
+        email: email.trim(),
         password: password,
       );
-    } catch (
-      e
-    ) {
-      log(
-        e.toString(),
-      );
+    } catch (e) {
+      log('LOGIN ERROR: $e');
       rethrow;
     }
   }
 
   @override
-  Future<
-    MyUser
-  >
-  signUp(
-    MyUser myUser,
-    String password,
-  ) async {
+  Future<MyUser> signUp(MyUser myUser, String password) async {
     try {
-      UserCredential user = await _firebaseAuth.createUserWithEmailAndPassword(
-        email: myUser.email,
+      final UserCredential userCredential =
+          await _firebaseAuth.createUserWithEmailAndPassword(
+        email: myUser.email.trim(),
         password: password,
       );
 
-      myUser = myUser.copyWith(
-        userId: user.user!.uid,
-      );
+      final uid = userCredential.user!.uid;
+      await userCredential.user?.updateDisplayName(myUser.name.trim());
 
-      return myUser;
-    } catch (
-      e
-    ) {
-      log(
-        e.toString(),
+      return myUser.copyWith(
+        userId: uid,
+        email: myUser.email.trim(),
+        name: myUser.name.trim(),
       );
+    } catch (e) {
+      log('SIGNUP ERROR: $e');
       rethrow;
     }
   }
 
   @override
-  Future<
-    void
-  >
-  setUserData(
-    MyUser myUser,
-  ) async {
+  Future<void> setUserData(MyUser myUser) async {
     try {
-      await userCollection
-          .doc(
-            myUser.userId,
-          )
-          .set(
-            myUser.toEntity().toDocument(),
-          );
-    } catch (
-      e
-    ) {
-      log(
-        e.toString(),
+      final currentUser = _firebaseAuth.currentUser;
+      final uid = currentUser?.uid ?? myUser.userId;
+      if (uid.trim().isEmpty) {
+        throw StateError('No authenticated user found while saving profile.');
+      }
+
+      await userCollection.doc(uid).set(
+        {
+          'userId': uid,
+          'email': (currentUser?.email ?? myUser.email).trim(),
+          'name': myUser.name.trim(),
+          'age': '',
+          'gender': '',
+          'occupation': '',
+          'selectedAvatar': 'assets/avatar/avatar0.png',
+          'createdAt': FieldValue.serverTimestamp(),
+          'lastLoginAt': FieldValue.serverTimestamp(),
+        },
+        SetOptions(merge: true),
       );
+    } catch (e) {
+      log('SET USER DATA ERROR: $e');
       rethrow;
     }
   }
 
   @override
-  Future<
-    void
-  >
-  logOut() async {
+  Future<void> logOut() async {
     try {
-      await GoogleSignIn.instance.signOut();
+      // GoogleSignIn.instance.signOut() can throw when uninitialized (e.g.
+      // email/password sessions or unsupported platforms). Never block
+      // Firebase sign-out on it.
+      try {
+        await GoogleSignIn.instance.signOut();
+      } catch (e) {
+        log('GOOGLE SIGN OUT SKIPPED: $e');
+      }
 
       await _firebaseAuth.signOut();
-    } catch (
-      e
-    ) {
-      log(
-        e.toString(),
-      );
+    } catch (e) {
+      log('LOGOUT ERROR: $e');
       rethrow;
     }
   }
 
   @override
-  Future<
-    UserCredential
-  >
-  signInWithGoogle() async {
-    print(
-      "GOOGLE FUNCTION STARTED",
-    );
-
+  Future<UserCredential> signInWithGoogle() async {
     await GoogleSignIn.instance.initialize();
 
-    final GoogleSignInAccount googleUser = await GoogleSignIn.instance.authenticate();
-
-    print(
-      "GOOGLE AUTHENTICATED: ${googleUser.email}",
-    );
+    final GoogleSignInAccount googleUser =
+        await GoogleSignIn.instance.authenticate();
 
     final GoogleSignInAuthentication googleAuth = googleUser.authentication;
 
@@ -157,78 +121,35 @@ class FirebaseUserRepo
       idToken: googleAuth.idToken,
     );
 
-    final userCredential = await FirebaseAuth.instance.signInWithCredential(
-      credential,
-    );
-
-    print(
-      "FIREBASE LOGIN SUCCESS",
-    );
-
+    final userCredential = await _firebaseAuth.signInWithCredential(credential);
     final user = userCredential.user;
 
-    print(
-      "USER UID: ${user?.uid}",
-    );
-
-    if (user !=
-        null) {
-      final userDoc = FirebaseFirestore.instance
-          .collection(
-            'users',
-          )
-          .doc(
-            user.uid,
-          );
-
+    if (user != null) {
+      final userDoc = userCollection.doc(user.uid);
       final docSnapshot = await userDoc.get();
 
-      print(
-        "DOC EXISTS: ${docSnapshot.exists}",
-      );
-
       if (!docSnapshot.exists) {
-        await userDoc.set(
-          {
-            'userId': user.uid,
-            'email':
-                user.email ??
-                '',
-            'name':
-                user.displayName ??
-                '',
-            'photoUrl':
-                user.photoURL ??
-                '',
-            'age': '',
-            'gender': '',
-            'occupation': '',
-            'createdAt': FieldValue.serverTimestamp(),
-            'lastLoginAt': FieldValue.serverTimestamp(),
-          },
-        );
-
-        print(
-          "USER DOC CREATED",
-        );
+        await userDoc.set({
+          'userId': user.uid,
+          'email': user.email ?? '',
+          'name': user.displayName ?? '',
+          'photoUrl': user.photoURL ?? '',
+          'selectedAvatar': 'assets/avatar/avatar0.png',
+          'age': '',
+          'gender': '',
+          'occupation': '',
+          'createdAt': FieldValue.serverTimestamp(),
+          'lastLoginAt': FieldValue.serverTimestamp(),
+        });
       } else {
         await userDoc.set(
           {
-            'email':
-                user.email ??
-                '',
-            'photoUrl':
-                user.photoURL ??
-                '',
+            'userId': user.uid,
+            'email': user.email ?? '',
+            'photoUrl': user.photoURL ?? '',
             'lastLoginAt': FieldValue.serverTimestamp(),
           },
-          SetOptions(
-            merge: true,
-          ),
-        );
-
-        print(
-          "USER DOC UPDATED SAFELY",
+          SetOptions(merge: true),
         );
       }
     }
@@ -237,78 +158,42 @@ class FirebaseUserRepo
   }
 
   @override
-  Future<
-    void
-  >
-  changePassword({
+  Future<void> changePassword({
     required String currentPassword,
     required String newPassword,
   }) async {
     try {
       final user = _firebaseAuth.currentUser;
-
-      if (user ==
-              null ||
-          user.email ==
-              null) {
-        throw Exception(
-          'No authenticated user found.',
-        );
+      if (user == null || user.email == null) {
+        throw StateError('No authenticated user found.');
       }
 
-      // Re-authenticate the user with their current password
       final credential = EmailAuthProvider.credential(
         email: user.email!,
         password: currentPassword,
       );
 
-      await user.reauthenticateWithCredential(
-        credential,
-      );
-
-      // Update to the new password
-      await user.updatePassword(
-        newPassword,
-      );
-    } catch (
-      e
-    ) {
-      log(
-        e.toString(),
-      );
+      await user.reauthenticateWithCredential(credential);
+      await user.updatePassword(newPassword);
+    } catch (e) {
+      log('CHANGE PASSWORD ERROR: $e');
       rethrow;
     }
   }
 
   @override
-  Future<
-    Map<
-      String,
-      dynamic
-    >?
-  >
-  getUserProfile() async {
+  Future<Map<String, dynamic>?> getUserProfile() async {
     final user = _firebaseAuth.currentUser;
-
-    if (user ==
-        null) {
+    if (user == null) {
       return null;
     }
 
-    final doc = await userCollection
-        .doc(
-          user.uid,
-        )
-        .get();
-
+    final doc = await userCollection.doc(user.uid).get();
     return doc.data();
   }
 
   @override
-  Future<
-    void
-  >
-  updateUserProfile({
+  Future<void> updateUserProfile({
     required String name,
     required String age,
     required String gender,
@@ -316,41 +201,26 @@ class FirebaseUserRepo
     required String selectedAvatar,
   }) async {
     final user = _firebaseAuth.currentUser;
-
-    if (user ==
-        null) {
-      throw Exception(
-        'No authenticated user found.',
-      );
+    if (user == null) {
+      throw StateError('No authenticated user found.');
     }
 
-    await userCollection
-        .doc(
-          user.uid,
-        )
-        .set(
-          {
-            'name': name,
-            'age': age,
-            'gender': gender,
-            'occupation': occupation,
-            'selectedAvatar': selectedAvatar,
-          },
-          SetOptions(
-            merge: true,
-          ),
-        );
+    await userCollection.doc(user.uid).set(
+      {
+        'userId': user.uid,
+        'email': user.email ?? '',
+        'name': name.trim(),
+        'age': age.trim(),
+        'gender': gender.trim(),
+        'occupation': occupation.trim(),
+        'selectedAvatar': selectedAvatar,
+      },
+      SetOptions(merge: true),
+    );
   }
 
   @override
-  Future<
-    void
-  >
-  resetPassword(
-    String email,
-  ) async {
-    await _firebaseAuth.sendPasswordResetEmail(
-      email: email,
-    );
+  Future<void> resetPassword(String email) async {
+    await _firebaseAuth.sendPasswordResetEmail(email: email.trim());
   }
 }

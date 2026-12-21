@@ -1,510 +1,267 @@
 import 'package:budget_manager/blocs/sign_up_bloc/sign_up_bloc.dart';
 import 'package:budget_manager/theme/app_extra_colors.dart';
+import 'package:budget_manager/theme/app_theme.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:user_repository/user_repository.dart';
 
-class SignUpScreen
-    extends
-        StatefulWidget {
-  const SignUpScreen({
-    super.key,
-  });
+class SignUpScreen extends StatefulWidget {
+  const SignUpScreen({super.key});
 
   @override
-  State<
-    SignUpScreen
-  >
-  createState() => _SignUpScreenState();
+  State<SignUpScreen> createState() => _SignUpScreenState();
 }
 
-class _SignUpScreenState
-    extends
-        State<
-          SignUpScreen
-        > {
-  final passwordController = TextEditingController();
-  final emailController = TextEditingController();
-  final nameController = TextEditingController();
-  final _formKey =
-      GlobalKey<
-        FormState
-      >();
-  IconData iconPassword = CupertinoIcons.eye_fill;
-  bool obscurePassword = true;
-  bool signUpRequired = false;
+class _SignUpScreenState extends State<SignUpScreen> {
+  final _passwordController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _nameController = TextEditingController();
+  final _formKey = GlobalKey<FormState>();
 
-  bool containsUpperCase = false;
-  bool containsLowerCase = false;
-  bool containsNumber = false;
-  bool containsSpecialChar = false;
-  bool contains8Length = false;
+  bool _obscurePassword = true;
+  bool _signUpRequired = false;
+
+  bool _containsUpperCase = false;
+  bool _containsLowerCase = false;
+  bool _containsNumber = false;
+  bool _containsSpecialChar = false;
+  bool _contains8Length = false;
+
   @override
-  Widget build(
-    BuildContext context,
-  ) {
-    final extraColors =
-        Theme.of(
-              context,
-            )
-            .extension<
-              AppExtraColors
-            >()!;
-    return BlocListener<
-      SignUpBloc,
-      SignUpState
-    >(
-      listener:
-          (
-            context,
-            state,
-          ) {
-            if (state
-                is SignUpSuccess) {
-              setState(
-                () {
-                  signUpRequired = false;
-                },
-              );
-              // Navigator.pop(context);
-            } else if (state
-                is SignUpProcess) {
-              setState(
-                () {
-                  signUpRequired = true;
-                },
-              );
-            } else if (state
-                is SignUpFailure) {
-              setState(
-                () {
-                  signUpRequired = false;
-                },
-              );
+  void dispose() {
+    _passwordController.dispose();
+    _emailController.dispose();
+    _nameController.dispose();
+    super.dispose();
+  }
 
-              ScaffoldMessenger.of(
-                context,
-              ).showSnackBar(
-                const SnackBar(
-                  content: Text(
-                    'Signup failed. Email may already be in use.',
-                  ),
-                ),
-              );
-            }
-          },
+  void _updatePasswordChecks(String val) {
+    setState(() {
+      _containsUpperCase = val.contains(RegExp(r'[A-Z]'));
+      _containsLowerCase = val.contains(RegExp(r'[a-z]'));
+      _containsNumber = val.contains(RegExp(r'[0-9]'));
+      _containsSpecialChar = val.contains(
+        RegExp(r'[!@#$&*~`)%\-(_+=;:,.<>/?"[{\]}\|^]'),
+      );
+      _contains8Length = val.length >= 8;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final extraColors = Theme.of(context).extension<AppExtraColors>()!;
+
+    return BlocListener<SignUpBloc, SignUpState>(
+      listener: (context, state) {
+        if (state is SignUpSuccess) {
+          setState(() => _signUpRequired = false);
+        } else if (state is SignUpProcess) {
+          setState(() => _signUpRequired = true);
+        } else if (state is SignUpFailure) {
+          setState(() => _signUpRequired = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(state.message),
+              backgroundColor: extraColors.error,
+            ),
+          );
+        }
+      },
       child: Form(
         key: _formKey,
-        child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SizedBox(
-                height: 20,
-              ),
-              SizedBox(
-                width:
-                    MediaQuery.of(
-                      context,
-                    ).size.width *
-                    0.9,
-                child: TextFormField(
-                  controller: emailController,
-                  obscureText: false,
-                  keyboardType: TextInputType.emailAddress,
-                  decoration: InputDecoration(
-                    prefixIcon: Icon(
-                      CupertinoIcons.mail_solid,
-                      color: extraColors.iconColor,
-                    ),
-                    labelText: 'Email',
-                    labelStyle: TextStyle(
-                      color: extraColors.textPrimary,
-                    ),
-                    filled: true,
-                    fillColor: extraColors.filledColor,
-                    border: const OutlineInputBorder(),
-                    // errorText: errorMessage,
+              TextFormField(
+                controller: _nameController,
+                enabled: !_signUpRequired,
+                style: TextStyle(color: extraColors.textPrimary),
+                decoration: InputDecoration(
+                  labelText: 'Full Name',
+                  filled: true,
+                  fillColor: extraColors.filledColor,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
                   ),
-
-                  validator:
-                      (
-                        val,
-                      ) {
-                        if (val!.isEmpty) {
-                          return 'Please fill in this field';
-                        } else if (!RegExp(
-                          r'^[\w-\.]+@([\w-]+.)+[\w-]{2,4}$',
-                        ).hasMatch(
-                          val,
-                        )) {
-                          return 'Please enter a valid email';
-                        }
-                        return null;
-                      },
+                  prefixIcon: Icon(
+                    CupertinoIcons.person_fill,
+                    color: extraColors.fadeIconColor,
+                  ),
                 ),
+                validator: (val) {
+                  final text = val?.trim() ?? '';
+                  if (text.isEmpty) return 'Please enter your name';
+                  if (text.length > 50) return 'Name is too long';
+                  return null;
+                },
               ),
-              const SizedBox(
-                height: 10,
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _emailController,
+                enabled: !_signUpRequired,
+                keyboardType: TextInputType.emailAddress,
+                style: TextStyle(color: extraColors.textPrimary),
+                decoration: InputDecoration(
+                  prefixIcon: Icon(
+                    CupertinoIcons.mail_solid,
+                    color: extraColors.fadeIconColor,
+                  ),
+                  labelText: 'Email',
+                  filled: true,
+                  fillColor: extraColors.filledColor,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                validator: (val) {
+                  final text = val?.trim() ?? '';
+                  if (text.isEmpty) return 'Please enter your email';
+                  if (!RegExp(r'^[\w\-.]+@([\w-]+\.)+[\w-]{2,}$')
+                      .hasMatch(text)) {
+                    return 'Please enter a valid email';
+                  }
+                  return null;
+                },
               ),
-              SizedBox(
-                width:
-                    MediaQuery.of(
-                      context,
-                    ).size.width *
-                    0.9,
-                child: TextFormField(
-                  controller: passwordController,
-                  obscureText: obscurePassword,
-                  keyboardType: TextInputType.visiblePassword,
-                  decoration: InputDecoration(
-                    prefixIcon: Icon(
-                      CupertinoIcons.padlock_solid,
-                      color: extraColors.iconColor,
-                    ),
-                    labelText: 'Password',
-                    labelStyle: TextStyle(
-                      color: extraColors.textPrimary,
-                    ),
-                    filled: true,
-                    fillColor: extraColors.filledColor,
-                    border: const OutlineInputBorder(),
-                    //  errorText: errorMessage,
-                    suffixIcon: IconButton(
-                      onPressed: () {
-                        setState(
-                          () {
-                            obscurePassword = !obscurePassword;
-                            if (obscurePassword) {
-                              iconPassword = CupertinoIcons.eye_fill;
-                            } else {
-                              iconPassword = CupertinoIcons.eye_slash_fill;
-                            }
-                          },
-                        );
-                      },
-                      icon: Icon(
-                        iconPassword,
-                        color: extraColors.iconColor,
-                      ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _passwordController,
+                enabled: !_signUpRequired,
+                obscureText: _obscurePassword,
+                onChanged: _updatePasswordChecks,
+                style: TextStyle(color: extraColors.textPrimary),
+                decoration: InputDecoration(
+                  prefixIcon: Icon(
+                    CupertinoIcons.padlock_solid,
+                    color: extraColors.fadeIconColor,
+                  ),
+                  labelText: 'Password',
+                  filled: true,
+                  fillColor: extraColors.filledColor,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  suffixIcon: IconButton(
+                    onPressed: () {
+                      setState(() => _obscurePassword = !_obscurePassword);
+                    },
+                    icon: Icon(
+                      _obscurePassword
+                          ? CupertinoIcons.eye_fill
+                          : CupertinoIcons.eye_slash_fill,
+                      color: extraColors.fadeIconColor,
                     ),
                   ),
-                  onChanged:
-                      (
-                        val,
-                      ) {
-                        if (val.contains(
-                          RegExp(
-                            r'[A-Z]',
-                          ),
-                        )) {
-                          setState(
-                            () {
-                              containsUpperCase = true;
-                            },
-                          );
-                        } else {
-                          setState(
-                            () {
-                              containsUpperCase = false;
-                            },
-                          );
-                        }
-                        if (val.contains(
-                          RegExp(
-                            r'[a-z]',
-                          ),
-                        )) {
-                          setState(
-                            () {
-                              containsLowerCase = true;
-                            },
-                          );
-                        } else {
-                          setState(
-                            () {
-                              containsLowerCase = false;
-                            },
-                          );
-                        }
-                        if (val.contains(
-                          RegExp(
-                            r'[0-9]',
-                          ),
-                        )) {
-                          setState(
-                            () {
-                              containsNumber = true;
-                            },
-                          );
-                        } else {
-                          setState(
-                            () {
-                              containsNumber = false;
-                            },
-                          );
-                        }
-                        if (val.contains(
-                          RegExp(
-                            r'^(?=.*?[!@#$&*~`)\%\-(_+=;:,.<>/?"[{\]}\|^])',
-                          ),
-                        )) {
-                          setState(
-                            () {
-                              containsSpecialChar = true;
-                            },
-                          );
-                        } else {
-                          setState(
-                            () {
-                              containsSpecialChar = false;
-                            },
-                          );
-                        }
-                        if (val.length >=
-                            8) {
-                          setState(
-                            () {
-                              contains8Length = true;
-                            },
-                          );
-                        } else {
-                          setState(
-                            () {
-                              contains8Length = false;
-                            },
-                          );
-                        }
-                        //return null;
-                      },
-
-                  validator:
-                      (
-                        val,
-                      ) {
-                        if (val!.isEmpty) {
-                          return 'Please fill in this field';
-                        } else if (!RegExp(
-                          r'^(?=.*?[A-Z])(?=.*?[a-z])(?=.*?[0-9])(?=.*?[!@#\$&*~`)\%\-(_+=;:,.<>/?"[{\]}\|^]).{8,}$',
-                        ).hasMatch(
-                          val,
-                        )) {
-                          return 'Please enter a valid password';
-                        }
-                        return null;
-                      },
                 ),
+                validator: (val) {
+                  if (val == null || val.isEmpty) {
+                    return 'Please enter a password';
+                  }
+                  if (!(_containsUpperCase &&
+                      _containsLowerCase &&
+                      _containsNumber &&
+                      _containsSpecialChar &&
+                      _contains8Length)) {
+                    return 'Password does not meet all requirements';
+                  }
+                  return null;
+                },
               ),
-              const SizedBox(
-                height: 10,
-              ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                crossAxisAlignment: CrossAxisAlignment.start,
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 12,
+                runSpacing: 4,
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        "⚈  1 uppercase",
-                        style: TextStyle(
-                          color: containsUpperCase
-                              ? extraColors.success
-                              : extraColors.textPrimary,
-                        ),
-                      ),
-                      Text(
-                        "⚈  1 lowercase",
-                        style: TextStyle(
-                          color: containsLowerCase
-                              ? extraColors.success
-                              : extraColors.textPrimary,
-                        ),
-                      ),
-                      Text(
-                        "⚈  1 number",
-                        style: TextStyle(
-                          color: containsNumber
-                              ? extraColors.success
-                              : extraColors.textPrimary,
-                        ),
-                      ),
-                    ],
+                  _RequirementText('1 uppercase', _containsUpperCase, extraColors),
+                  _RequirementText('1 lowercase', _containsLowerCase, extraColors),
+                  _RequirementText('1 number', _containsNumber, extraColors),
+                  _RequirementText(
+                    '1 special char',
+                    _containsSpecialChar,
+                    extraColors,
                   ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        "⚈  1 special character",
-                        style: TextStyle(
-                          color: containsSpecialChar
-                              ? extraColors.success
-                              : extraColors.textPrimary,
-                        ),
-                      ),
-                      Text(
-                        "⚈  8 minimum character",
-                        style: TextStyle(
-                          color: contains8Length
-                              ? extraColors.success
-                              : extraColors.textPrimary,
-                        ),
-                      ),
-                    ],
-                  ),
+                  _RequirementText('8+ chars', _contains8Length, extraColors),
                 ],
               ),
-              const SizedBox(
-                height: 10,
-              ),
+              const SizedBox(height: 18),
               SizedBox(
-                width:
-                    MediaQuery.of(
-                      context,
-                    ).size.width *
-                    0.9,
-                child: TextFormField(
-                  controller: nameController,
-                  decoration: InputDecoration(
-                    labelText: 'Name',
-                    labelStyle: TextStyle(
-                      color: extraColors.textPrimary,
-                    ),
-                    filled: true,
-                    fillColor: extraColors.filledColor,
-                    border: const OutlineInputBorder(),
-                    prefixIcon: Icon(
-                      CupertinoIcons.person_fill,
-                      color: extraColors.iconColor,
-                    ),
+                height: 50,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: AppTheme.brandGradient(context),
+                    borderRadius: BorderRadius.circular(30),
                   ),
-                  obscureText: false,
-                  keyboardType: TextInputType.name,
-
-                  validator:
-                      (
-                        val,
-                      ) {
-                        if (val!.isEmpty) {
-                          return 'Please fill in this field';
-                        } else if (val.length >
-                            30) {
-                          return 'Name too long';
-                        }
-                        return null;
-                      },
-                ),
-              ),
-              SizedBox(
-                height:
-                    MediaQuery.of(
-                      context,
-                    ).size.height *
-                    0.02,
-              ),
-              !signUpRequired
-                  ? SizedBox(
-                      width:
-                          MediaQuery.of(
-                            context,
-                          ).size.width *
-                          0.5,
-                      child: Container(
-                        width:
-                            MediaQuery.of(
-                              context,
-                            ).size.width *
-                            0.55,
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              Theme.of(
-                                context,
-                              ).colorScheme.tertiary,
-                              Theme.of(
-                                context,
-                              ).colorScheme.secondary,
-                              Theme.of(
-                                context,
-                              ).colorScheme.primary,
-                            ],
-                            begin: Alignment.centerLeft,
-                            end: Alignment.centerRight,
-                          ),
-                          borderRadius: BorderRadius.circular(
-                            60,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color:
-                                  Theme.of(
-                                    context,
-                                  ).colorScheme.primary.withValues(
-                                    alpha: 0.35,
-                                  ),
-                              blurRadius: 16,
-                              offset: const Offset(
-                                0,
-                                6,
-                              ),
-                            ),
-                          ],
-                        ),
-                        child: TextButton(
-                          onPressed: () {
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.transparent,
+                      shadowColor: Colors.transparent,
+                      disabledBackgroundColor: Colors.transparent,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(30),
+                      ),
+                    ),
+                    onPressed: _signUpRequired
+                        ? null
+                        : () {
                             if (_formKey.currentState!.validate()) {
-                              MyUser myUser = MyUser.empty;
-                              myUser = myUser.copyWith(
-                                email: emailController.text,
-                                name: nameController.text,
+                              final myUser = MyUser.empty.copyWith(
+                                email: _emailController.text.trim(),
+                                name: _nameController.text.trim(),
                               );
-                              setState(
-                                () {
-                                  context
-                                      .read<
-                                        SignUpBloc
-                                      >()
-                                      .add(
-                                        SignUpRequired(
-                                          user: myUser,
-                                          password: passwordController.text,
-                                        ),
-                                      );
-                                },
-                              );
+                              context.read<SignUpBloc>().add(
+                                    SignUpRequired(
+                                      user: myUser,
+                                      password: _passwordController.text,
+                                    ),
+                                  );
                             }
                           },
-                          style: TextButton.styleFrom(
-                            elevation: 3.0,
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(
-                                60,
-                              ),
+                    child: _signUpRequired
+                        ? const SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.5,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Text(
+                            'Create Account',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
                             ),
                           ),
-                          child: Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 25,
-                              vertical: 5,
-                            ),
-                            child: Text(
-                              'Sign Up',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: extraColors.textPrimary,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    )
-                  : const CircularProgressIndicator(),
+                  ),
+                ),
+              ),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _RequirementText extends StatelessWidget {
+  final String label;
+  final bool met;
+  final AppExtraColors extraColors;
+
+  const _RequirementText(this.label, this.met, this.extraColors);
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      '${met ? "✓" : "•"} $label',
+      style: TextStyle(
+        fontSize: 12,
+        color: met ? extraColors.success : extraColors.fadeText,
+        fontWeight: met ? FontWeight.w600 : FontWeight.normal,
       ),
     );
   }

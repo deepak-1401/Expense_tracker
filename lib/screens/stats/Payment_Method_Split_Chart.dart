@@ -61,18 +61,12 @@ class PaymentMethodSplitChart
           method: data.method,
           amount: data.amount,
           color: switch (data.method) {
-            'UPI' => Theme.of(
-              context,
-            ).colorScheme.primary,
-            'Credit Card' => Theme.of(
-              context,
-            ).colorScheme.secondary,
-            'Cash' => Theme.of(
-              context,
-            ).colorScheme.tertiary,
-            _ => Theme.of(
-              context,
-            ).colorScheme.primary,
+            'UPI' => Theme.of(context).colorScheme.primary,
+            'Credit Card' => Theme.of(context).colorScheme.secondary,
+            'Debit Card' => const Color(0xFF06B6D4),
+            'Bank Transfer' => const Color(0xFF10B981),
+            'Cash' => Theme.of(context).colorScheme.tertiary,
+            _ => const Color(0xFF64748B),
           },
         );
       },
@@ -202,7 +196,7 @@ class PaymentMethodSplitChart
                                     ),
                                   ),
                                   child: Text(
-                                    '${paymentData.method}\n₹${paymentData.amount.toStringAsFixed(0)}',
+                                    '${paymentData.method}\n${CurrencyFormatter.format(amount: paymentData.amount, symbol: currencyState.symbol, decimalDigits: 2)}',
                                     style: TextStyle(
                                       color: extraColors.textPrimary,
                                       fontWeight: FontWeight.w600,
