@@ -70,7 +70,11 @@ class _ProfileState
   @override
   void initState() {
     super.initState();
-    selectedGender = widget.selectedGender;
+    final rawWidgetGender = widget.selectedGender?.trim();
+    selectedGender =
+        const {'Male', 'Female', 'Other'}.contains(rawWidgetGender)
+            ? rawWidgetGender
+            : null;
     loadProfileData();
   }
 
@@ -102,7 +106,11 @@ class _ProfileState
         ageController.text =
             data['age']?.toString() ??
             '';
-        selectedGender = data['gender']?.toString();
+        final rawGender = data['gender']?.toString().trim();
+        selectedGender =
+            const {'Male', 'Female', 'Other'}.contains(rawGender)
+                ? rawGender
+                : null;
         occupationController.text =
             data['occupation']?.toString() ??
             '';
@@ -323,7 +331,9 @@ class _ProfileState
                                 ),
                                 child: Icon(
                                   Icons.camera_alt_rounded,
-                                  color: extraColors.iconColor,
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onPrimary,
                                   size: 18,
                                 ),
                               ),
@@ -606,13 +616,17 @@ class _ProfileState
                                       height: 20,
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2,
-                                        color: extraColors.textPrimary,
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.onPrimary,
                                       ),
                                     )
                                   : Text(
                                       "Save Changes",
                                       style: TextStyle(
-                                        color: extraColors.textPrimary,
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.onPrimary,
                                         fontSize: 16,
                                         fontWeight: FontWeight.bold,
                                       ),

@@ -311,7 +311,11 @@ class _AddExpenseState extends State<AddExpense> {
                                               : Icons.arrow_upward_rounded,
                                           size: 18,
                                           color: isSelected
-                                              ? Colors.white
+                                              ? (isIncome
+                                                  ? Colors.white
+                                                  : AppTheme.onBrandGradient(
+                                                      context,
+                                                    ))
                                               : extraColors.fadeText,
                                         ),
                                         const SizedBox(width: 6),
@@ -319,7 +323,11 @@ class _AddExpenseState extends State<AddExpense> {
                                           type,
                                           style: TextStyle(
                                             color: isSelected
-                                                ? Colors.white
+                                                ? (isIncome
+                                                    ? Colors.white
+                                                    : AppTheme.onBrandGradient(
+                                                        context,
+                                                      ))
                                                 : extraColors.fadeText,
                                             fontWeight: FontWeight.w700,
                                             fontSize: 15,
@@ -725,20 +733,20 @@ class _AddExpenseState extends State<AddExpense> {
                               ),
                               onPressed: isSaving ? null : () => _submit(isSaving),
                               child: isSaving
-                                  ? const SizedBox(
+                                  ? SizedBox(
                                       width: 24,
                                       height: 24,
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2.5,
-                                        color: Colors.white,
+                                        color: AppTheme.onBrandGradient(context),
                                       ),
                                     )
                                   : Text(
                                       widget.isEditing
                                           ? 'Update $_selectedType'
                                           : 'Save $_selectedType',
-                                      style: const TextStyle(
-                                        color: Colors.white,
+                                      style: TextStyle(
+                                        color: AppTheme.onBrandGradient(context),
                                         fontSize: 17,
                                         fontWeight: FontWeight.bold,
                                       ),

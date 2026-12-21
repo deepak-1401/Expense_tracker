@@ -60,10 +60,10 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                         ),
                       ],
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.account_balance_wallet_rounded,
                       size: 52,
-                      color: Colors.white,
+                      color: AppTheme.onBrandGradient(context),
                     ),
                   ),
                   const SizedBox(height: 18),
@@ -106,8 +106,8 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                         TabBar(
                           controller: _tabController,
                           unselectedLabelColor: extraColors.fadeText,
-                          labelColor: colorScheme.primary,
-                          indicatorColor: colorScheme.primary,
+                          labelColor: extraColors.purpleText,
+                          indicatorColor: extraColors.purpleText,
                           tabs: const [
                             Tab(text: 'Login'),
                             Tab(text: 'Sign Up'),

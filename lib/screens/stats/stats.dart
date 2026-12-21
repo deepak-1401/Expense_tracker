@@ -6,6 +6,7 @@ import 'package:budget_manager/screens/stats/spending_trend_chart.dart';
 import 'package:budget_manager/screens/stats/summary_card.dart';
 import 'package:budget_manager/screens/stats/top_5_expense_chart.dart';
 import 'package:budget_manager/theme/app_extra_colors.dart';
+import 'package:budget_manager/theme/app_theme.dart';
 import 'package:expense_repository/expense_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -183,7 +184,7 @@ class _StatScreenState extends State<StatScreen> {
                               backgroundColor: extraColors.container,
                               labelStyle: TextStyle(
                                 color: isSelected
-                                    ? Colors.white
+                                    ? AppTheme.onBrandGradient(context)
                                     : extraColors.fadeText,
                                 fontWeight: FontWeight.w600,
                                 fontSize: 12,
@@ -237,7 +238,7 @@ class _StatScreenState extends State<StatScreen> {
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     color: isSelected
-                                        ? Colors.white
+                                        ? AppTheme.onBrandGradient(context)
                                         : extraColors.fadeText,
                                     fontWeight: FontWeight.w700,
                                     fontSize: 13,

@@ -78,7 +78,6 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final extraColors = Theme.of(context).extension<AppExtraColors>()!;
-    final colorScheme = Theme.of(context).colorScheme;
 
     return BlocListener<LogInBloc, LogInState>(
       listener: (context, state) {
@@ -181,7 +180,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: Text(
                     'Forgot Password?',
                     style: TextStyle(
-                      color: colorScheme.primary,
+                      color: extraColors.purpleText,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -221,18 +220,18 @@ class _LoginScreenState extends State<LoginScreen> {
                             }
                           },
                     child: _isLoading
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 22,
                             height: 22,
                             child: CircularProgressIndicator(
                               strokeWidth: 2.5,
-                              color: Colors.white,
+                              color: AppTheme.onBrandGradient(context),
                             ),
                           )
-                        : const Text(
+                        : Text(
                             'Login',
                             style: TextStyle(
-                              color: Colors.white,
+                              color: AppTheme.onBrandGradient(context),
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
                             ),

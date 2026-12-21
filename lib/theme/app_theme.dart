@@ -13,6 +13,27 @@ class AppTheme {
     );
   }
 
+  /// Foreground color with strong contrast on top of [brandGradient] and
+  /// `colorScheme.primary` surfaces (dark cocoa in Pastel Bliss light mode,
+  /// white in Dark navy mode).
+  static Color onBrandGradient(BuildContext context) {
+    return Theme.of(context).colorScheme.onPrimary;
+  }
+
+  /// Muted foreground color on top of [brandGradient].
+  static Color onBrandGradientMuted(BuildContext context) {
+    final fg = onBrandGradient(context);
+    return fg.withValues(alpha: 0.78);
+  }
+
+  /// Translucent overlay surface used inside gradient cards (e.g. balance pills).
+  static Color brandPillOverlay(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return isDark
+        ? Colors.white.withValues(alpha: 0.14)
+        : Colors.white.withValues(alpha: 0.55);
+  }
+
   static final darkTheme = ThemeData(
     useMaterial3: true,
     brightness: Brightness.dark,
@@ -21,8 +42,11 @@ class AppTheme {
       surface: DarkColors.container,
       onSurface: DarkColors.textPrimary,
       primary: DarkColors.primary,
+      onPrimary: Colors.white,
       secondary: DarkColors.secondary,
+      onSecondary: Colors.white,
       tertiary: DarkColors.tertiary,
+      onTertiary: Colors.white,
       error: DarkColors.error,
     ),
     extensions: const [
@@ -51,8 +75,11 @@ class AppTheme {
       surface: LightColors.container,
       onSurface: LightColors.textPrimary,
       primary: LightColors.primary,
+      onPrimary: LightColors.textPrimary,
       secondary: LightColors.secondary,
+      onSecondary: LightColors.textPrimary,
       tertiary: LightColors.tertiary,
+      onTertiary: LightColors.textPrimary,
       error: LightColors.error,
     ),
     extensions: const [

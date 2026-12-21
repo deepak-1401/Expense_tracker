@@ -125,7 +125,7 @@ class _FiltersState extends State<Filters> {
                     period,
                     style: TextStyle(
                       color: selected
-                          ? colorScheme.primary
+                          ? extraColors.purpleText
                           : extraColors.textPrimary,
                       fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                     ),
@@ -162,7 +162,7 @@ class _FiltersState extends State<Filters> {
                     method,
                     style: TextStyle(
                       color: selected
-                          ? colorScheme.primary
+                          ? extraColors.purpleText
                           : extraColors.textPrimary,
                       fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                     ),
@@ -195,7 +195,7 @@ class _FiltersState extends State<Filters> {
                     option,
                     style: TextStyle(
                       color: selected
-                          ? colorScheme.primary
+                          ? extraColors.purpleText
                           : extraColors.textPrimary,
                       fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                     ),
@@ -246,10 +246,10 @@ class _FiltersState extends State<Filters> {
                           borderRadius: BorderRadius.circular(14),
                         ),
                       ),
-                      child: const Text(
+                      child: Text(
                         'Apply Filters',
                         style: TextStyle(
-                          color: Colors.white,
+                          color: AppTheme.onBrandGradient(context),
                           fontWeight: FontWeight.bold,
                         ),
                       ),

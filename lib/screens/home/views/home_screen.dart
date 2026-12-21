@@ -120,9 +120,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   onDestinationSelected: (value) =>
                       setState(() => _index = value),
                   labelType: NavigationRailLabelType.all,
-                  selectedIconTheme: IconThemeData(color: colorScheme.primary),
+                  selectedIconTheme: IconThemeData(color: extraColors.purpleText),
                   selectedLabelTextStyle: TextStyle(
-                    color: colorScheme.primary,
+                    color: extraColors.purpleText,
                     fontWeight: FontWeight.bold,
                   ),
                   unselectedIconTheme:
@@ -176,7 +176,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     elevation: 0,
                     backgroundColor: Colors.transparent,
                     onPressed: () => setState(() => _index = 1),
-                    child: const Icon(Icons.add, color: Colors.white, size: 28),
+                    child: Icon(Icons.add, color: AppTheme.onBrandGradient(context), size: 28),
                   ),
                 )
               : null,
@@ -195,7 +195,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 currentIndex: _index,
                 onTap: (value) => setState(() => _index = value),
                 type: BottomNavigationBarType.fixed,
-                selectedItemColor: colorScheme.primary,
+                selectedItemColor: extraColors.purpleText,
                 unselectedItemColor: extraColors.fadeIconColor,
                 showSelectedLabels: true,
                 showUnselectedLabels: true,

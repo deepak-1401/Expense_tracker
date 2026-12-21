@@ -192,18 +192,22 @@ class _ForgetPasswordScreenState extends State<ForgetPasswordScreen> {
                                     ),
                                     onPressed: _isLoading ? null : _resetPassword,
                                     child: _isLoading
-                                        ? const SizedBox(
+                                        ? SizedBox(
                                             width: 22,
                                             height: 22,
                                             child: CircularProgressIndicator(
                                               strokeWidth: 2.5,
-                                              color: Colors.white,
+                                              color: AppTheme.onBrandGradient(
+                                                context,
+                                              ),
                                             ),
                                           )
-                                        : const Text(
+                                        : Text(
                                             'Send Reset Link',
                                             style: TextStyle(
-                                              color: Colors.white,
+                                              color: AppTheme.onBrandGradient(
+                                                context,
+                                              ),
                                               fontSize: 16,
                                               fontWeight: FontWeight.bold,
                                             ),
@@ -220,7 +224,7 @@ class _ForgetPasswordScreenState extends State<ForgetPasswordScreen> {
                     child: Text(
                       'Back to Login',
                       style: TextStyle(
-                        color: colorScheme.primary,
+                        color: extraColors.purpleText,
                         fontWeight: FontWeight.bold,
                       ),
                     ),

@@ -220,18 +220,18 @@ class _SignUpScreenState extends State<SignUpScreen> {
                             }
                           },
                     child: _signUpRequired
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 22,
                             height: 22,
                             child: CircularProgressIndicator(
                               strokeWidth: 2.5,
-                              color: Colors.white,
+                              color: AppTheme.onBrandGradient(context),
                             ),
                           )
-                        : const Text(
+                        : Text(
                             'Create Account',
                             style: TextStyle(
-                              color: Colors.white,
+                              color: AppTheme.onBrandGradient(context),
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
                             ),

@@ -2,6 +2,7 @@ import 'package:budget_manager/blocs/currency_bloc/currency_bloc.dart';
 import 'package:budget_manager/core/utils/helpers/analytics_page/spending_trend/spending_trend_helper.dart';
 import 'package:budget_manager/core/utils/helpers/shared/currency_formatter.dart';
 import 'package:budget_manager/theme/app_extra_colors.dart';
+import 'package:budget_manager/theme/app_theme.dart';
 import 'package:budget_manager/screens/stats/stats.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -110,8 +111,8 @@ class MySpendingChart
                               ),
                               child: Text(
                                 '${SpendingTrendHelper.getTooltipLabel(chartData.xValue, selectedPeriod)} : ${CurrencyFormatter.format(amount: chartData.amount, symbol: currencyState.symbol, decimalDigits: 2)}',
-                                style: const TextStyle(
-                                  color: Colors.white,
+                                style: TextStyle(
+                                  color: AppTheme.onBrandGradient(context),
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),

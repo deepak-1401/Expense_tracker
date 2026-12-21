@@ -78,20 +78,23 @@ class _PaymentState extends State<Payment> {
                         leading: Icon(
                           method.icon,
                           color: isSelected
-                              ? Colors.white
+                              ? AppTheme.onBrandGradient(context)
                               : extraColors.iconColor,
                         ),
                         title: Text(
                           method.label,
                           style: TextStyle(
                             color: isSelected
-                                ? Colors.white
+                                ? AppTheme.onBrandGradient(context)
                                 : extraColors.textPrimary,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
                         trailing: isSelected
-                            ? const Icon(Icons.check_circle, color: Colors.white)
+                            ? Icon(
+                                Icons.check_circle,
+                                color: AppTheme.onBrandGradient(context),
+                              )
                             : null,
                       ),
                     ),
@@ -118,10 +121,10 @@ class _PaymentState extends State<Payment> {
                     onPressed: _selectedPayment.isEmpty
                         ? null
                         : () => Navigator.pop(context, _selectedPayment),
-                    child: const Text(
+                    child: Text(
                       'Confirm',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: AppTheme.onBrandGradient(context),
                         fontWeight: FontWeight.bold,
                       ),
                     ),

@@ -209,7 +209,7 @@ class _MainScreenState extends State<MainScreen> {
                             style: ElevatedButton.styleFrom(
                               backgroundColor: Colors.transparent,
                               shadowColor: Colors.transparent,
-                              foregroundColor: Colors.white,
+                              foregroundColor: AppTheme.onBrandGradient(context),
                             ),
                             icon: const Icon(Icons.add),
                             label: const Text('Add Transaction'),
@@ -246,9 +246,9 @@ class _MainScreenState extends State<MainScreen> {
                               children: [
                                 Text(
                                   getGreeting(),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 16,
-                                    color: Colors.white,
+                                    color: AppTheme.onBrandGradient(context),
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
@@ -257,7 +257,7 @@ class _MainScreenState extends State<MainScreen> {
                                   getCurrentDate(),
                                   style: TextStyle(
                                     fontSize: 12,
-                                    color: Colors.white.withValues(alpha: 0.8),
+                                    color: AppTheme.onBrandGradientMuted(context),
                                     letterSpacing: 0.8,
                                     fontWeight: FontWeight.w500,
                                   ),
@@ -270,13 +270,13 @@ class _MainScreenState extends State<MainScreen> {
                               },
                               style: IconButton.styleFrom(
                                 backgroundColor:
-                                    Colors.white.withValues(alpha: 0.16),
+                                    AppTheme.brandPillOverlay(context),
                               ),
                               icon: Icon(
                                 _hideAmount
                                     ? CupertinoIcons.eye_slash_fill
                                     : CupertinoIcons.eye_fill,
-                                color: Colors.white,
+                                color: AppTheme.onBrandGradient(context),
                                 size: 20,
                               ),
                             ),
@@ -289,7 +289,7 @@ class _MainScreenState extends State<MainScreen> {
                             fontSize: 12,
                             letterSpacing: 1.4,
                             fontWeight: FontWeight.w600,
-                            color: Colors.white.withValues(alpha: 0.82),
+                            color: AppTheme.onBrandGradientMuted(context),
                           ),
                         ),
                         const SizedBox(height: 6),
@@ -306,9 +306,9 @@ class _MainScreenState extends State<MainScreen> {
                                     symbol: currencyState.symbol,
                                     decimalDigits: 2,
                                   ),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 36,
-                              color: Colors.white,
+                              color: AppTheme.onBrandGradient(context),
                               fontWeight: FontWeight.w800,
                               letterSpacing: -0.8,
                             ),
@@ -320,7 +320,10 @@ class _MainScreenState extends State<MainScreen> {
                             Expanded(
                               child: _BalanceMetricPill(
                                 icon: Icons.arrow_downward_rounded,
-                                iconColor: const Color(0xFF6EE7B7),
+                                iconColor: Theme.of(context).brightness ==
+                                        Brightness.dark
+                                    ? const Color(0xFF6EE7B7)
+                                    : extraColors.success,
                                 label: 'Income',
                                 value: _hideAmount
                                     ? CurrencyFormatter.hiddenAmount(
@@ -337,7 +340,10 @@ class _MainScreenState extends State<MainScreen> {
                             Expanded(
                               child: _BalanceMetricPill(
                                 icon: Icons.arrow_upward_rounded,
-                                iconColor: const Color(0xFFFCA5A5),
+                                iconColor: Theme.of(context).brightness ==
+                                        Brightness.dark
+                                    ? const Color(0xFFFCA5A5)
+                                    : extraColors.error,
                                 label: 'Expenses',
                                 value: _hideAmount
                                     ? CurrencyFormatter.hiddenAmount(
@@ -736,10 +742,12 @@ class _BalanceMetricPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final onCard = AppTheme.onBrandGradient(context);
+    final onCardMuted = AppTheme.onBrandGradientMuted(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.14),
+        color: AppTheme.brandPillOverlay(context),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
@@ -747,7 +755,7 @@ class _BalanceMetricPill extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(6),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.18),
+              color: AppTheme.brandPillOverlay(context),
               shape: BoxShape.circle,
             ),
             child: Icon(icon, color: iconColor, size: 16),
@@ -761,7 +769,7 @@ class _BalanceMetricPill extends StatelessWidget {
                   label,
                   style: TextStyle(
                     fontSize: 11,
-                    color: Colors.white.withValues(alpha: 0.8),
+                    color: onCardMuted,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -769,9 +777,9 @@ class _BalanceMetricPill extends StatelessWidget {
                   value,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
-                    color: Colors.white,
+                    color: onCard,
                     fontWeight: FontWeight.bold,
                   ),
                 ),

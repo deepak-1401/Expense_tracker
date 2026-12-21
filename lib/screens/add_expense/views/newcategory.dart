@@ -86,7 +86,9 @@ class _NewCategoryState extends State<NewCategory> {
                 ),
                 child: Icon(
                   icon,
-                  color: isSelected ? Colors.white : extraColors.iconColor,
+                  color: isSelected
+                      ? AppTheme.onBrandGradient(context)
+                      : extraColors.iconColor,
                 ),
               ),
             );
@@ -270,10 +272,10 @@ class _NewCategoryState extends State<NewCategory> {
 
                     Navigator.pop(context);
                   },
-                  child: const Text(
+                  child: Text(
                     'Save Category',
                     style: TextStyle(
-                      color: Colors.white,
+                      color: AppTheme.onBrandGradient(context),
                       fontWeight: FontWeight.bold,
                     ),
                   ),

@@ -37,7 +37,7 @@ A responsive, multi-user **Personal Expense Tracker** built with **Flutter**, **
   - Period selector: `Today`, `Week`, `Month`, `Year`, and **Custom Date Range**
 - **Responsive UI & Theming**
   - Adapts across mobile (`BottomNavigationBar`), tablet, and desktop/web (`NavigationRail`)
-  - Consistent **Light Mode** (clean white with blue/purple accents) and **Dark Mode** (dark navy with vibrant purple/blue accents), persisted locally via `shared_preferences`
+  - Consistent **Light Mode** (Pastel Bliss palette: `#F8EDEB`, `#FCD5CE`, `#F9DCC4`, `#FEC89A`, `#FFB5A7`) and **Dark Mode** (dark navy with vibrant purple/blue accents), persisted locally via `shared_preferences`
   - Multi-currency display preference
 
 ---
