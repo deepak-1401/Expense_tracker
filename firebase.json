@@ -2,5 +2,42 @@
   "firestore": {
     "rules": "firestore.rules",
     "indexes": "firestore.indexes.json"
+  },
+  "hosting": {
+    "site": "spendflow-app-1",
+    "public": "build/web",
+    "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+    "rewrites": [{ "source": "**", "destination": "/index.html" }],
+    "headers": [
+      {
+        "source": "/@(index.html|flutter_bootstrap.js|flutter_service_worker.js|main.dart.js|version.json)",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache, no-store, must-revalidate"
+          }
+        ]
+      }
+    ]
+  },
+  "flutter": {
+    "platforms": {
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "expense-tracker-ff165",
+          "configurations": {
+            "android": "1:633916514538:android:c5fc458c47ee0892e83793",
+            "web": "1:633916514538:web:1f0bdc282c7b56e7e83793"
+          }
+        }
+      },
+      "android": {
+        "default": {
+          "projectId": "expense-tracker-ff165",
+          "appId": "1:633916514538:android:c5fc458c47ee0892e83793",
+          "fileOutput": "android/app/google-services.json"
+        }
+      }
+    }
   }
 }
