@@ -4,7 +4,6 @@ import 'package:budget_manager/blocs/sign_up_bloc/sign_up_bloc.dart';
 import 'package:budget_manager/screens/auth/login.dart';
 import 'package:budget_manager/screens/auth/sign_up.dart';
 import 'package:budget_manager/theme/app_extra_colors.dart';
-import 'package:budget_manager/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -48,10 +47,10 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(20),
+                    width: 96,
+                    height: 96,
                     decoration: BoxDecoration(
-                      gradient: AppTheme.brandGradient(context),
-                      shape: BoxShape.circle,
+                      borderRadius: BorderRadius.circular(24),
                       boxShadow: [
                         BoxShadow(
                           color: colorScheme.primary.withValues(alpha: 0.35),
@@ -60,10 +59,12 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                         ),
                       ],
                     ),
-                    child: Icon(
-                      Icons.account_balance_wallet_rounded,
-                      size: 52,
-                      color: AppTheme.onBrandGradient(context),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(24),
+                      child: Image.asset(
+                        'assets/icon/app logo 1024.png',
+                        fit: BoxFit.cover,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 18),

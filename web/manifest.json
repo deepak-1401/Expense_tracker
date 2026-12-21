@@ -1,11 +1,11 @@
 {
-    "name": "budget_manager",
-    "short_name": "budget_manager",
+    "name": "Personal Expense Tracker",
+    "short_name": "Expense Tracker",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#0E1B30",
+    "theme_color": "#0E1B30",
+    "description": "Multi-user Personal Expense Tracker with Firebase and Syncfusion Charts.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
