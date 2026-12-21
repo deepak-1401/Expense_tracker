@@ -30,10 +30,11 @@ class AuthenticationBloc
     });
 
     on<LogOutRequired>((event, emit) async {
-      // Emit unauthenticated immediately so user-scoped BLoCs and screens are
-      // torn down before waiting on remote sign-out calls.
       try {
         await userRepository.logOut();
+      } catch (_) {
+        // Always transition to unauthenticated even if remote cleanup errors,
+        // so the user is never trapped on the dashboard.
       } finally {
         emit(const AuthenticationState.unauthenticated());
       }

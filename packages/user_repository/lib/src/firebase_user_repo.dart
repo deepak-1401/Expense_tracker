@@ -2,6 +2,7 @@ import 'dart:developer';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:user_repository/src/models/models.dart';
 import 'package:user_repository/src/user_repo.dart';
@@ -91,20 +92,26 @@ class FirebaseUserRepo implements UserRepository {
 
   @override
   Future<void> logOut() async {
+    // Always sign out of FirebaseAuth first so web/email sessions never wait
+    // on or get blocked by Google Sign-In.
     try {
-      // GoogleSignIn.instance.signOut() can throw when uninitialized (e.g.
-      // email/password sessions or unsupported platforms). Never block
-      // Firebase sign-out on it.
-      try {
-        await GoogleSignIn.instance.signOut();
-      } catch (e) {
-        log('GOOGLE SIGN OUT SKIPPED: $e');
-      }
-
       await _firebaseAuth.signOut();
     } catch (e) {
-      log('LOGOUT ERROR: $e');
+      log('FIREBASE SIGN OUT ERROR: $e');
       rethrow;
+    } finally {
+      // On Flutter Web, GoogleSignIn.instance.signOut() can hang indefinitely
+      // without throwing if GIS wasn't initialized (e.g. email/password login).
+      // Only invoke it on non-web platforms with a timeout safeguard.
+      if (!kIsWeb) {
+        try {
+          await GoogleSignIn.instance
+              .signOut()
+              .timeout(const Duration(seconds: 3));
+        } catch (e) {
+          log('GOOGLE SIGN OUT SKIPPED: $e');
+        }
+      }
     }
   }
 
